@@ -1,6 +1,6 @@
 {
   "rust_version": "1.100.0",
-  "ohm_release": "ohm-1.100.0-13",
+  "ohm_release": "ohm-1.100.0-14",
   "jobs": 8,
   "host": {
     "platform": "linux-x86_64",
@@ -21,14 +21,14 @@
         "--upstream",
         "1.100.0",
         "--ohm",
-        "ohm-1.100.0-13",
+        "ohm-1.100.0-14",
         "--jobs",
         "8",
         "--minimum-free-gb",
         "60",
         "--require-idle",
         "--output-dir",
-        "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation",
+        "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation",
         "--project",
         "uv",
         "--repetitions",
@@ -36,42 +36,42 @@
         "--offline",
         "--feature-matrix",
         "--scenario",
-        "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/frozen-harness/scripts/session_replays/uv-feature-ablation.json",
+        "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/frozen-harness/scripts/session_replays/uv-feature-ablation.json",
         "--source-path",
-        "uv=/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/data/sources/uv"
+        "uv=/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/data/sources/uv"
       ],
-      "started_at": 1795819960.6265416,
-      "wrapper_sha256": "0bfa371a81b9c1fa4b446a5023a650d3f56c2b64786f390c25e3db5b9406685f",
+      "started_at": 1796146626.769962,
+      "wrapper_sha256": "6383eae6f8a44ce5d29108f36cdba1a26e4366e64044999576834a40efa3f322",
       "runner_sha256": {
         "benchmark.py": "b8b137e10eccea11c2bdd3ee8600a337b1efd857576291d630bb39761f813a7e",
         "replay_sessions.py": "015d02607858da8acf93768e714f28603a920a4ad61b5976b862548328f168a8",
         "benchmark_workflows.py": "a31ecbb300c3f83fbb38c41fea8678d097c2e45c93887d7b03de20e8c0a22a84",
         "workflow_results.py": "fabc3ce1ea82ee0dc517c2381e4c82490a3529b4ea9a75814c5f988492fe6e58"
       },
-      "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin:/home/dev-user/.cargo/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/usr/local/libexec/applied-devbox-oaiproxy:/usr/local/bin:/home/dev-user/.local/bin:/home/dev-user/.openai/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin",
-      "tmpdir": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tmp",
+      "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin:/home/dev-user/.cargo/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/usr/local/libexec/applied-devbox-oaiproxy:/usr/local/bin:/home/dev-user/.local/bin:/home/dev-user/.openai/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "tmpdir": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tmp",
       "toolchains": [
-        ["ohm-all", "ohm-1.100.0-13"],
-        ["ohm-no-public-api-hash", "ohm-1.100.0-13"],
-        ["ohm-no-proc-macro-cache", "ohm-1.100.0-13"],
-        ["ohm-neither", "ohm-1.100.0-13"]
+        ["ohm-all", "ohm-1.100.0-14"],
+        ["ohm-no-public-api-hash", "ohm-1.100.0-14"],
+        ["ohm-no-proc-macro-cache", "ohm-1.100.0-14"],
+        ["ohm-neither", "ohm-1.100.0-14"]
       ],
       "sanitized_environment": {
-        "CARGO_HOME": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/cargo-home",
+        "CARGO_HOME": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/cargo-home",
         "CARGO_NET_OFFLINE": "true",
         "GIT_CONFIG_COUNT": "2",
         "GIT_CONFIG_KEY_0": "maintenance.auto",
         "GIT_CONFIG_KEY_1": "gc.auto",
         "GIT_CONFIG_VALUE_0": "false",
         "GIT_CONFIG_VALUE_1": "0",
-        "PATH": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin:/home/dev-user/.cargo/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/usr/local/libexec/applied-devbox-oaiproxy:/usr/local/bin:/home/dev-user/.local/bin:/home/dev-user/.openai/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin",
-        "RUSTUP_HOME": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup",
-        "TMPDIR": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tmp",
-        "UV_CACHE_DIR": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/uv-cache",
-        "UV_PYTHON": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin/python3.12",
+        "PATH": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin:/home/dev-user/.cargo/bin:/home/dev-user/.local/bin:/home/dev-user/.cargo/bin:/usr/local/libexec/applied-devbox-oaiproxy:/usr/local/bin:/home/dev-user/.local/bin:/home/dev-user/.openai/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin",
+        "RUSTUP_HOME": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup",
+        "TMPDIR": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tmp",
+        "UV_CACHE_DIR": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/uv-cache",
+        "UV_PYTHON": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin/python3.12",
         "UV_PYTHON_DOWNLOADS": "never",
-        "UV_TOOL_BIN_DIR": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/uv-bin",
-        "UV_TOOL_DIR": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/uv-tools"
+        "UV_TOOL_BIN_DIR": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/uv-bin",
+        "UV_TOOL_DIR": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/uv-tools"
       },
       "terminal": {
         "controlling_tty": false,
@@ -85,14 +85,14 @@
         "scope": "benchmark process environment only"
       },
       "coordinator_commit": "04c83d53483607aec4f93fd2bb55b412f101d677",
-      "manifest_sha256": "6c5327393250265a3d321845373f29e44badfbc4f54596b664fcc946beb74d37",
+      "manifest_sha256": "84f37f2f4548bad9f799e65006c3e78b4d3c3ebdf58242420958281f87e2a81f",
       "fixtures": {
-        "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/frozen-harness/scripts/session_replays/uv-feature-ablation.json": "9825cab73967348814524bd1a1072054c600160896a9ee347c3f9fcfc3d1d06b"
+        "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/frozen-harness/scripts/session_replays/uv-feature-ablation.json": "9825cab73967348814524bd1a1072054c600160896a9ee347c3f9fcfc3d1d06b"
       },
       "post_cell_audit": {
         "helper_sha256": "8e1ba94744f09a491f39c981bbbf59f38417afccf801f01c7fe77e9ddf4d5934",
         "endpoint_helper_sha256": "fecc0d4facabbbe048dc6d9fb0ea80e447ab01d9135dd34a6f47d0ad434f81c1",
-        "process_inspector_sha256": "abd11f959467d6c8d614d06754f8f4115fb88c3516f9a08e6d447e2cd54b3e2e",
+        "process_inspector_sha256": "769938640358c6bfab7ba763f037df22951349dfc0b8a2aa7aad0b24f51984f5",
         "timing_boundary": "after persisted run_session, before next cell",
         "retirement": "exclusive per-cell target and shared-build leaves only",
         "quiet_seconds_after_retirement": 30
@@ -102,45 +102,45 @@
       "1.100.0": {
         "cargo": {
           "version": "cargo 1.100.0 (3acc79c0c 2026-11-05)",
-          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
+          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/cargo",
           "sha256": "84d55d77232a921da96bcf2e1f78532ef5c5221803aae4448d9e220d48ebd808"
         },
         "rustc": {
           "version": "rustc 1.100.0 (0ef1bc386 2026-11-09)",
-          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
+          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustc",
           "sha256": "5073422953727c9427a76b7fce03aa9404da46315e5a1e4965389512a41e8db0"
         },
         "clippy-driver": {
           "version": "clippy 0.1.100 (0ef1bc3860 2026-11-09)",
-          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/clippy-driver",
+          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/clippy-driver",
           "sha256": "b20543523b921c8c57b14fb80e04209a6d9e7290c935e0bb5d50f622c45b9160"
         },
         "rustfmt": {
           "version": "rustfmt 1.11.0-stable (0ef1bc3860 2026-11-09)",
-          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
+          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup/toolchains/1.100.0-x86_64-unknown-linux-gnu/bin/rustfmt",
           "sha256": "6e2d5b048877b33b14d5da5670381516b7ec3ee22572b8aff933d090fe6cb664"
         }
       },
-      "ohm-1.100.0-13": {
+      "ohm-1.100.0-14": {
         "cargo": {
-          "version": "cargo 1.100.0-dev (0268b66c0 2026-11-27) (ohm-1.100.0-13)",
-          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup/toolchains/ohm-1.100.0-13/bin/cargo",
-          "sha256": "a95d64007433566fe944e4778849650333d2b6a378d5e9cc07ced0eada39cc16"
+          "version": "cargo 1.100.0-dev (9d8f321b1 2026-12-01) (ohm-1.100.0-14)",
+          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup/toolchains/ohm-1.100.0-14/bin/cargo",
+          "sha256": "05f9674729d1e708ec01c2cd2eadfa8aaade3ba59c18df39cacd4ab40318ee21"
         },
         "rustc": {
-          "version": "rustc 1.100.0-dev (0fba5bacc 2026-11-27) (ohm-1.100.0-13)",
-          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup/toolchains/ohm-1.100.0-13/bin/rustc",
-          "sha256": "db9b15f48f77abd003c02b91587ce5d2aa86b17f7008a4c111ba7a331b20f284"
+          "version": "rustc 1.100.0-dev (36ed6f8d6 2026-12-01) (ohm-1.100.0-14)",
+          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup/toolchains/ohm-1.100.0-14/bin/rustc",
+          "sha256": "e84ca66c05c7f6e2c0657e31bdeb1b9c50168c26bb16f74d63e35ef087b5d250"
         },
         "clippy-driver": {
-          "version": "clippy 0.1.100 (fe4ec0d96d 2026-11-26)",
-          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup/toolchains/ohm-1.100.0-13/bin/clippy-driver",
-          "sha256": "ee5bfee269e9ab9af8b257b22f337245ee7c007cf9a916b39560c6ab535c92ed"
+          "version": "clippy 0.1.100 (ae469737dd 2026-11-27)",
+          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup/toolchains/ohm-1.100.0-14/bin/clippy-driver",
+          "sha256": "115a9926470eabe2f4d53733e161f9af4b4f5e9b03ba3e80bf634f876bbe140e"
         },
         "rustfmt": {
-          "version": "rustfmt 1.11.0-dev (5472ec50d2 2026-11-26)",
-          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/rustup/toolchains/ohm-1.100.0-13/bin/rustfmt",
-          "sha256": "1830ffd854a4ecbb17b0ae238cfc8be85b6345eff40fe023094f61f9bd9ce4fc"
+          "version": "rustfmt 1.11.0-dev (b1e92c7205 2026-11-27)",
+          "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/rustup/toolchains/ohm-1.100.0-14/bin/rustfmt",
+          "sha256": "7dce173e613579f5701320f897eaaaaa8e03cc3f665709aba1f5c8d8a57d7c62"
         }
       }
     },
@@ -150,32 +150,32 @@
         "binary_sha256": "c1630f9a8c447391325a6732a114f9b1c537fbc3e10156ddedbf6e3b8ff11f1a",
         "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.140/cargo-nextest-0.9.140-x86_64-unknown-linux-gnu.tar.gz",
         "version": "cargo-nextest 0.9.140 (a9fef2964 2026-07-05)\nrelease: 0.9.140\ncommit-hash: a9fef2964e34f64ed4fceeee7c0c3559ce560920\ncommit-date: 2026-07-05\nhost: x86_64-unknown-linux-gnu",
-        "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin/cargo-nextest"
+        "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin/cargo-nextest"
       },
       "just": {
         "archive_sha256": "4a5cc2f53e6f0f8c59092a6cc38291eb729d46a7dd95d3ae582008881b84931d",
         "binary_sha256": "3ad66571feae522db2cad31b9613bf21035b8a06d2738d6fc8fe6089856f2042",
         "url": "https://github.com/casey/just/releases/download/1.58.0/just-1.58.0-x86_64-unknown-linux-musl.tar.gz",
         "version": "just 1.58.0",
-        "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin/just"
+        "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin/just"
       },
       "uv": {
         "archive_sha256": "2e2b37e9811e17675a9e70bed5e1a58fc8c0388be63d751d72cc735188c149ff",
         "binary_sha256": "fe60af3d6b1771ecea15fdfd3821959912009e1612b3767a4988f135bc3cdd9d",
         "url": "https://github.com/astral-sh/uv/releases/download/0.12.8/uv-x86_64-unknown-linux-gnu.tar.gz",
         "version": "uv 0.12.8 (x86_64-unknown-linux-gnu)",
-        "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin/uv"
+        "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin/uv"
       },
       "python3.12": {
-        "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin/python3.12",
+        "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin/python3.12",
         "resolved_path": "/home/dev-user/ohm-benchmarks-1.99.0-27/tools/python/cpython-3.12.13-linux-x86_64-gnu/bin/python3.12",
         "sha256": "021044895e95be79dc2f110367607e684119afbc8ce75f6f0eec94844e0acec7",
         "version": "Python 3.12.13"
       }
     },
     "python": {
-      "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/tools/bin/python3.12",
-      "resolved_path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/python/bin/python3.12",
+      "path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/tools/bin/python3.12",
+      "resolved_path": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/python/bin/python3.12",
       "sha256": "021044895e95be79dc2f110367607e684119afbc8ce75f6f0eec94844e0acec7",
       "version": "Python 3.12.13"
     },
@@ -183,29 +183,29 @@
       "proof": {
         "passed": true,
         "violations": [],
-        "samples": 315,
+        "samples": 314,
         "returncode": 0,
-        "monitor_sha256": "5d36b50e0afd5f4969d8bcc09e3d9cd7040d598c8bc437bb84953248a48d7264",
-        "trace_sha256": "0b73eb3ba9522cfd38c3c018c40c20cfbb816cfc65ffcb775a39782cb4dc6926"
+        "monitor_sha256": "3443941699381dd1e60f6e9a66cbdf5b6338efd37979a74bf377243401c1a0f4",
+        "trace_sha256": "b94f0e29f58836dcf357cfccb2aca8516543682394048f18cb72a44033f7d952"
       },
-      "preflight_sha256": "7e1dfe6115ecafac4418796f1213e1ed7694a758beba02b41d86c6b3e8927cfc",
+      "preflight_sha256": "5fd5afeecf1e543b3440b961a6c1d223fe1b5cc2cdfdbb9740d9f99186a0af28",
       "accepted_prefix_only": false,
-      "accepted_samples": 315,
-      "interval_start": 1795819960.3411398,
-      "interval_end": 1795820607.6890068,
-      "maximum_gap_seconds": 2.1282536250000703,
-      "minimum_free_bytes": 311525978112,
-      "weighted_steal_fraction": 3.0578367988817055e-5,
-      "peak_steal_fraction": 0.0003058571647040832,
-      "peak_external_user_cpu_fraction": 0.002055676047538674
+      "accepted_samples": 314,
+      "interval_start": 1796146626.4162407,
+      "interval_end": 1796147277.5004814,
+      "maximum_gap_seconds": 2.1674423140002546,
+      "minimum_free_bytes": 311524569088,
+      "weighted_steal_fraction": 0.0001615372489767274,
+      "peak_steal_fraction": 0.0031774852473899226,
+      "peak_external_user_cpu_fraction": 0.005261185089254962
     },
-    "raw_results_sha256": "402ad4897044eddf9849914992eb64424ed965c939c882e54b58a903364ffb99",
-    "exporter_sha256": "9801b41c05bf8d6df2c67bf4fad09d4f680d68b92bf441e9529cb6c69bf57ead",
+    "raw_results_sha256": "0c4844b9d0722e13d249e0dc94ff2d45f545c0db13bb94cc04d017d86315f44b",
+    "exporter_sha256": "58dce36d71c1a06d1abe1f8f4f4af6dca2ea98f04d6a5da2ef7700b225af19ce",
     "fixtures": {
-      "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/frozen-harness/scripts/session_replays/uv-feature-ablation.json": "9825cab73967348814524bd1a1072054c600160896a9ee347c3f9fcfc3d1d06b"
+      "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/frozen-harness/scripts/session_replays/uv-feature-ablation.json": "9825cab73967348814524bd1a1072054c600160896a9ee347c3f9fcfc3d1d06b"
     }
   },
-  "completed_at": "2026-11-27T23:03:32.012077+00:00",
+  "completed_at": "2026-12-01T17:48:02.407105+00:00",
   "repetitions": 2,
   "sessions": [
     {
@@ -228,10 +228,10 @@
         "category": "check",
         "command": ["cargo", "check", "-p", "uv-client", "--locked"],
         "wall_seconds": {
-          "ohm-all": [0.787408905999655, 0.7612645290000728],
-          "ohm-no-public-api-hash": [1.9053926300002786, 1.9064824100005353],
-          "ohm-no-proc-macro-cache": [0.761166977999892, 0.761647160999928],
-          "ohm-neither": [1.9074336929998026, 1.9436233520000314]
+          "ohm-all": [0.9245178689998284, 0.8169367279997459],
+          "ohm-no-public-api-hash": [2.388904098999774, 2.195180038000217],
+          "ohm-no-proc-macro-cache": [0.8072300710000491, 0.8088610569993762],
+          "ohm-neither": [2.159352568999566, 2.2395281090002754]
         },
         "tests_started": {
           "ohm-all": [0, 0],
@@ -260,10 +260,10 @@
           "--locked"
         ],
         "wall_seconds": {
-          "ohm-all": [0.911664440000095, 0.882565605000309],
-          "ohm-no-public-api-hash": [0.8353872469997441, 1.0011939510004595],
-          "ohm-no-proc-macro-cache": [0.9156452299994271, 0.8990049779995388],
-          "ohm-neither": [0.947837019999497, 0.9282860739995158]
+          "ohm-all": [1.3116641029992024, 1.0019458229999145],
+          "ohm-no-public-api-hash": [1.2153602250000404, 1.2425245060003363],
+          "ohm-no-proc-macro-cache": [0.9926496010002666, 0.9761261720004768],
+          "ohm-neither": [1.1741430430001856, 1.0924276480000117]
         },
         "tests_started": {
           "ohm-all": [9, 9],
@@ -288,10 +288,10 @@
         "category": "check",
         "command": ["cargo", "check", "-p", "uv-client", "--locked"],
         "wall_seconds": {
-          "ohm-all": [28.181661411000277, 28.20263752199935],
-          "ohm-no-public-api-hash": [28.456195225000556, 28.002260432000185],
-          "ohm-no-proc-macro-cache": [27.839819149000505, 27.92615660699994],
-          "ohm-neither": [28.406891769999675, 27.794780758000343]
+          "ohm-all": [31.509150392000265, 33.49282882100033],
+          "ohm-no-public-api-hash": [32.584608762000244, 33.87382774999969],
+          "ohm-no-proc-macro-cache": [34.98806784399949, 34.54669082300006],
+          "ohm-neither": [32.36026538999977, 31.7114994500007]
         },
         "tests_started": {
           "ohm-all": [0, 0],
@@ -320,10 +320,10 @@
           "--locked"
         ],
         "wall_seconds": {
-          "ohm-all": [10.80552343799991, 10.255133665000358],
-          "ohm-no-public-api-hash": [10.558330186000603, 10.272049737000088],
-          "ohm-no-proc-macro-cache": [10.269374475000404, 10.363550506999673],
-          "ohm-neither": [10.253207757000382, 10.356193618000361]
+          "ohm-all": [12.117360157000803, 12.675918429000376],
+          "ohm-no-public-api-hash": [12.014160182999149, 13.100295983999786],
+          "ohm-no-proc-macro-cache": [12.450192101000539, 13.428655510999306],
+          "ohm-neither": [12.246706255999925, 11.950061131000439]
         },
         "tests_started": {
           "ohm-all": [9, 9],
@@ -342,40 +342,40 @@
   },
   "timed_session_seconds": {
     "uv": {
-      "ohm-all": [1.7861284970003908, 1.7323801060001642],
-      "ohm-no-public-api-hash": [2.829917648999981, 2.9961241789997075],
-      "ohm-no-proc-macro-cache": [1.761000000000422, 1.7487106750004386],
-      "ohm-neither": [2.94612317300016, 2.9611948669999038]
+      "ohm-all": [2.3653675120003754, 1.9141503920000105],
+      "ohm-no-public-api-hash": [3.707221390000086, 3.5786354809997647],
+      "ohm-no-proc-macro-cache": [1.8906449859996428, 1.8744203670003117],
+      "ohm-neither": [3.4652742380003474, 3.421317903000272]
     }
   },
   "timed_command_seconds": {
     "uv": {
-      "ohm-all": [1.69907334599975, 1.6438301340003818],
-      "ohm-no-public-api-hash": [2.7407798770000227, 2.907676361000995],
-      "ohm-no-proc-macro-cache": [1.676812207999319, 1.6606521389994668],
-      "ohm-neither": [2.8552707129992996, 2.8719094259995472]
+      "ohm-all": [2.236181971999031, 1.8188825509996605],
+      "ohm-no-public-api-hash": [3.6042643239998142, 3.437704544000553],
+      "ohm-no-proc-macro-cache": [1.7998796720003156, 1.784987228999853],
+      "ohm-neither": [3.3334956119997514, 3.331955757000287]
     }
   },
   "timed_edit_seconds": {
     "uv": {
-      "ohm-all": [0.009433696000087366, 0.008554639000067255],
-      "ohm-no-public-api-hash": [0.00915748499937763, 0.008678095000504982],
-      "ohm-no-proc-macro-cache": [0.008311548000165203, 0.009555876999911561],
-      "ohm-neither": [0.008773653000389459, 0.009512190999885206]
+      "ohm-all": [0.01450081799976033, 0.010196997000093688],
+      "ohm-no-public-api-hash": [0.010931831000561942, 0.04887861399947724],
+      "ohm-no-proc-macro-cache": [0.008556126999792468, 0.008546678999664437],
+      "ohm-neither": [0.04704490000040096, 0.008344154999576858]
     }
   },
   "untimed_warmup_seconds": {
     "uv": {
-      "ohm-all": [38.98718484900019, 38.45777118699971],
-      "ohm-no-public-api-hash": [39.01452541100116, 38.27431016900027],
-      "ohm-no-proc-macro-cache": [38.10919362400091, 38.28970711399961],
-      "ohm-neither": [38.66009952700006, 38.150974376000704]
+      "ohm-all": [43.62651054900107, 46.168747250000706],
+      "ohm-no-public-api-hash": [44.59876894499939, 46.97412373399948],
+      "ohm-no-proc-macro-cache": [47.43825994500003, 47.97534633399937],
+      "ohm-neither": [44.60697164599969, 43.66156058100114]
     }
   },
   "command_audits": [
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-all/0/02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-all/0/02.log",
       "toolchain": "ohm-all",
       "project": "uv",
       "repetition": 0,
@@ -392,7 +392,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-all/0/03.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-all/0/03.log",
       "toolchain": "ohm-all",
       "project": "uv",
       "repetition": 0,
@@ -401,7 +401,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-all/0/warmup-01.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-all/0/warmup-01.log",
       "toolchain": "ohm-all",
       "project": "uv",
       "repetition": 0,
@@ -418,7 +418,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-all/0/warmup-02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-all/0/warmup-02.log",
       "toolchain": "ohm-all",
       "project": "uv",
       "repetition": 0,
@@ -427,7 +427,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/0/02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/0/02.log",
       "toolchain": "ohm-no-public-api-hash",
       "project": "uv",
       "repetition": 0,
@@ -444,7 +444,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/0/03.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/0/03.log",
       "toolchain": "ohm-no-public-api-hash",
       "project": "uv",
       "repetition": 0,
@@ -453,7 +453,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/0/warmup-01.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/0/warmup-01.log",
       "toolchain": "ohm-no-public-api-hash",
       "project": "uv",
       "repetition": 0,
@@ -470,7 +470,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/0/warmup-02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/0/warmup-02.log",
       "toolchain": "ohm-no-public-api-hash",
       "project": "uv",
       "repetition": 0,
@@ -479,7 +479,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-neither/0/02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-neither/0/02.log",
       "toolchain": "ohm-neither",
       "project": "uv",
       "repetition": 0,
@@ -496,7 +496,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-neither/0/03.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-neither/0/03.log",
       "toolchain": "ohm-neither",
       "project": "uv",
       "repetition": 0,
@@ -505,7 +505,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-neither/0/warmup-01.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-neither/0/warmup-01.log",
       "toolchain": "ohm-neither",
       "project": "uv",
       "repetition": 0,
@@ -522,7 +522,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-neither/0/warmup-02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-neither/0/warmup-02.log",
       "toolchain": "ohm-neither",
       "project": "uv",
       "repetition": 0,
@@ -531,7 +531,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/0/02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/0/02.log",
       "toolchain": "ohm-no-proc-macro-cache",
       "project": "uv",
       "repetition": 0,
@@ -548,7 +548,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/0/03.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/0/03.log",
       "toolchain": "ohm-no-proc-macro-cache",
       "project": "uv",
       "repetition": 0,
@@ -557,7 +557,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/0/warmup-01.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/0/warmup-01.log",
       "toolchain": "ohm-no-proc-macro-cache",
       "project": "uv",
       "repetition": 0,
@@ -574,7 +574,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/0/warmup-02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/0/warmup-02.log",
       "toolchain": "ohm-no-proc-macro-cache",
       "project": "uv",
       "repetition": 0,
@@ -583,7 +583,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/1/02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/1/02.log",
       "toolchain": "ohm-no-public-api-hash",
       "project": "uv",
       "repetition": 1,
@@ -600,7 +600,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/1/03.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/1/03.log",
       "toolchain": "ohm-no-public-api-hash",
       "project": "uv",
       "repetition": 1,
@@ -609,7 +609,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/1/warmup-01.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/1/warmup-01.log",
       "toolchain": "ohm-no-public-api-hash",
       "project": "uv",
       "repetition": 1,
@@ -626,7 +626,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/1/warmup-02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-public-api-hash/1/warmup-02.log",
       "toolchain": "ohm-no-public-api-hash",
       "project": "uv",
       "repetition": 1,
@@ -635,7 +635,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/1/02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/1/02.log",
       "toolchain": "ohm-no-proc-macro-cache",
       "project": "uv",
       "repetition": 1,
@@ -652,7 +652,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/1/03.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/1/03.log",
       "toolchain": "ohm-no-proc-macro-cache",
       "project": "uv",
       "repetition": 1,
@@ -661,7 +661,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/1/warmup-01.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/1/warmup-01.log",
       "toolchain": "ohm-no-proc-macro-cache",
       "project": "uv",
       "repetition": 1,
@@ -678,7 +678,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/1/warmup-02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-no-proc-macro-cache/1/warmup-02.log",
       "toolchain": "ohm-no-proc-macro-cache",
       "project": "uv",
       "repetition": 1,
@@ -687,7 +687,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-all/1/02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-all/1/02.log",
       "toolchain": "ohm-all",
       "project": "uv",
       "repetition": 1,
@@ -704,7 +704,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-all/1/03.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-all/1/03.log",
       "toolchain": "ohm-all",
       "project": "uv",
       "repetition": 1,
@@ -713,7 +713,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-all/1/warmup-01.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-all/1/warmup-01.log",
       "toolchain": "ohm-all",
       "project": "uv",
       "repetition": 1,
@@ -730,7 +730,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-all/1/warmup-02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-all/1/warmup-02.log",
       "toolchain": "ohm-all",
       "project": "uv",
       "repetition": 1,
@@ -739,7 +739,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-neither/1/02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-neither/1/02.log",
       "toolchain": "ohm-neither",
       "project": "uv",
       "repetition": 1,
@@ -756,7 +756,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-neither/1/03.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-neither/1/03.log",
       "toolchain": "ohm-neither",
       "project": "uv",
       "repetition": 1,
@@ -765,7 +765,7 @@
     },
     {
       "command": ["cargo", "check", "-p", "uv-client", "--locked"],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-neither/1/warmup-01.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-neither/1/warmup-01.log",
       "toolchain": "ohm-neither",
       "project": "uv",
       "repetition": 1,
@@ -782,7 +782,7 @@
         "simple_json::",
         "--locked"
       ],
-      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-13/published/campaign-uv/output/ablation/logs/uv/ohm-neither/1/warmup-02.log",
+      "log": "/mnt/devbox-scratch/dev-user/ohm-benchmarks-1.100.0-14/published/campaign-uv/output/ablation/logs/uv/ohm-neither/1/warmup-02.log",
       "toolchain": "ohm-neither",
       "project": "uv",
       "repetition": 1,
@@ -819,17 +819,17 @@
   ],
   "measured_sdk": {
     "source_kind": "published release",
-    "release": "https://github.com/astral-experiments/ohm/releases/tag/ohm-1.100.0-13",
-    "release_run": "https://github.com/astral-experiments/ohm/actions/runs/46044853105",
-    "coordinator_revision": "3983796aeae1109dadd9de3fd851da0600b7c628",
-    "manifest_sha256": "6c5327393250265a3d321845373f29e44badfbc4f54596b664fcc946beb74d37",
+    "release": "https://github.com/astral-experiments/ohm/releases/tag/ohm-1.100.0-14",
+    "release_run": "https://github.com/astral-experiments/ohm/actions/runs/46648328381",
+    "coordinator_revision": "4527ca93c1547ae8404284b6eb43008872f49fa2",
+    "manifest_sha256": "84f37f2f4548bad9f799e65006c3e78b4d3c3ebdf58242420958281f87e2a81f",
     "source_revisions": {
-      "rust": "0fba5baccb0d56b45fbafea16f323e717e276f19",
-      "cargo": "0268b66c089d0116075451b648191abb80362f63",
-      "clippy": "fe4ec0d96d92b6e71d3ae664cc71d4e6c9d12cf9",
-      "rustfmt": "5472ec50d276c4add7347ae1d1733190a4c58422",
-      "llvm": "fad8763fcc34b69200761a4a70b15bf953d27957"
+      "rust": "36ed6f8d6715ee200814a05fd854096db05f2bd3",
+      "cargo": "9d8f321b175c04f84adb525ee7a7ae91c92ac7f6",
+      "clippy": "ae469737dd7b023c2674ed8ebdc25452cf351a2d",
+      "rustfmt": "b1e92c7205374283849ab30009a81d6e8cbb3329",
+      "llvm": "d8b546447c97125266fa76dd4895b97e94fefc48"
     },
-    "linux_archive_sha256": "a0be54956cca10d8cdf5565fdeb54b58207eeddce183f1c62677ee2300603bd6"
+    "linux_archive_sha256": "3aecfb3debda7e8841287cc3ca666663edc353d812d06ef79423c5fa261df072"
   }
 }
