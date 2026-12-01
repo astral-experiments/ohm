@@ -1,6 +1,6 @@
 # Optimizations
 
-Ohm 1.100.0-13 builds on Rust 1.100.0 and LLVM 23.1.5. It speeds up development with changes to
+Ohm 1.100.0-14 builds on Rust 1.100.0 and LLVM 23.1.5. It speeds up development with changes to
 Cargo, rustc, LLVM, Clippy, and rustfmt.
 
 ## Cargo and builds
@@ -348,7 +348,7 @@ after `cargo test --no-run` from 36.1 to 22.2 seconds.
 
 With `cargo +ohm -Zohm-terminal-checks check -p mylib`, rustc can check every function without
 writing library metadata if no other target needs it. Leave this option off if another tool reads
-the file directly. A JSON check requests metadata explicitly. If you next check a dependent crate,
+the file directly. A JSON check requests metadata by default. If you next check a dependent crate,
 Cargo may have to compile the library again. After such a request it anticipates the same need on
 the next edit. Cargo can still skip a check and replay its warnings after a private dependency
 edit.
@@ -356,6 +356,18 @@ edit.
 [Compiler analysis](https://github.com/astral-experiments/ohm-rust/pull/667) ·
 [Repeated requests](https://github.com/astral-experiments/ohm-cargo/pull/693) ·
 [Dependency edits](https://github.com/astral-experiments/ohm-cargo/pull/694)
+
+If a JSON client only reads diagnostics, pass `-Zohm-terminal-checks=diagnostics` on the command
+line. Cargo can reuse a plain check and report an empty `filenames` array for a skipped library. A
+file left on disk may be stale. Keep the default if you read the metadata.
+[JSON diagnostics](https://github.com/astral-experiments/ohm-cargo/pull/710)
+
+A check can also follow a reexport. For example, `rg` uses `grep-searcher` through `grep`. If a
+documentation edit moves a declaration in `grep-searcher`, rustc can tell that the change leaves
+the check of `rg` valid. It tracks trait implementations separately and keeps exact locations
+where callers can observe them. The new metadata format requires a rebuild when you switch
+compiler versions.
+[Reexports](https://github.com/astral-experiments/ohm-rust/pull/696)
 
 If a selected CLI loses its `.rmeta` file, Cargo rebuilds the missing output and keeps the
 dependency graph it already verified. After `cargo clean -p`, it validates the surviving
@@ -589,6 +601,11 @@ In a Ruff experiment, the time to rebuild and run tests after an edit to the pac
 from 8.26 to 5.14 seconds. After an edit to another unused workspace library, it fell from 7.20 to
 4.41 seconds.
 
+Nextest lists the tests in each binary, then starts a new process for each selected test. The Rust
+test harness borrows the test descriptions for an unfiltered listing and recognizes common
+single-test commands without building the full option table.
+[Listing and running tests](https://github.com/astral-experiments/ohm-rust/pull/697)
+
 Plain integration tests that return `()` share one libtest adapter. Preparing Ruff’s formatter
 test after a leading-whitespace edit used 12.38% fewer instructions on the −30 qualification SDK
 than on signed −29. Both instruction runs used Clang 18 as the C driver, and both SDKs ran the
@@ -811,6 +828,15 @@ the cache for a locked workspace, Cargo tries a second slot and verifies the ful
 before reuse. Cargo also collects environment keys once for each configuration table.
 [Locked selections](https://github.com/astral-experiments/ohm-cargo/pull/708) ·
 [Configuration keys](https://github.com/astral-experiments/ohm-cargo/pull/707)
+
+Cargo decodes common dependency fields once and normalizes the entries in place. When it builds
+the job graph, it hashes fewer fields for each lookup and still compares the full keys. It keeps
+ready jobs in priority order and checks that each can run before starting it. For a build script
+whose output is still fresh, Cargo skips preparing the command.
+[Dependency tables](https://github.com/astral-experiments/ohm-cargo/pull/714) ·
+[Graph lookups](https://github.com/astral-experiments/ohm-cargo/pull/713) ·
+[Scheduling](https://github.com/astral-experiments/ohm-cargo/pull/712) ·
+[Build scripts](https://github.com/astral-experiments/ohm-cargo/pull/711)
 
 Even if every artifact is fresh, Cargo still checks the manifests, lockfile and outputs. It
 prepares inherited lint flags once, skips member paths it has already checked and can reuse a
@@ -1061,6 +1087,11 @@ took 7.46 seconds with stock Rust and 8.94 seconds with Ohm.
 
 In a separate Linux experiment on a warm Ruff workspace, formatting one edit that required a rewrite
 fell from 4.62 to 0.37 seconds.
+
+Even when every file is unchanged, `cargo fmt` still checks the inputs. It reuses a buffer across
+files and groups paths in bulk. It now hashes `Cargo.lock` with BLAKE3. A snapshot with the old
+SHA-256 digest can trigger one full formatting pass after an upgrade.
+[Snapshot checks](https://github.com/astral-experiments/ohm-rustfmt/pull/119)
 
 Rustfmt writes its snapshot through an exclusive temporary file and checks the version before
 loading the saved graph. It rejects FIFO snapshots and aliased cache locks, so formatting can
@@ -1427,6 +1458,12 @@ original declaration indices, then looks up the current source location when a d
 Moving a declaration can therefore preserve cached type and borrow checks while errors still point
 to the current source.
 
+Rustc remembers the last 32 dependency slots for each active task. Repeated reads can avoid taking
+a lock. When simplifying a function’s control flow, rustc counts incoming edges as it discovers
+the reachable blocks and skips a second walk if the graph stays the same.
+[Dependency reads](https://github.com/astral-experiments/ohm-rust/pull/699) ·
+[Control flow](https://github.com/astral-experiments/ohm-rust/pull/700)
+
 When rustc loads an unchanged query result from disk, it can keep the encoded bytes for the next
 build. If it recomputes the result, it saves the new value even when its fingerprint matches the
 old one. That matters when an edit moves the line an error points to without changing anything
@@ -1532,8 +1569,8 @@ See:
 
 Ordinary incremental libraries on x86-64 Linux can also reuse native objects with embedded line
 tables. Rustc checks the ordered LLVM input, the live optimizer state, the emission settings, and
-the stored object. When only source lines move, rustc updates the DWARF records if their existing
-encodings can represent the change. Eligible primary packages can reuse an object after
+the stored object. When only source lines move, rustc updates the DWARF records if it can verify
+the new locations and encodings. Eligible primary packages can reuse an object after
 optimization when the pre-optimization inputs differ. A procedural macro that reads a span from
 another crate still runs its frontend check. The backend can reuse its object and split debug file
 when both outputs pass verification.
@@ -1566,6 +1603,16 @@ filename. When rustc can verify their correspondence, it updates the caller loca
 line records together. LLVM can read packed objects at odd offsets and move trailing ELF tables if
 an updated line record grows or shrinks. A successful update keeps the original object as the basis
 for the next edit.
+
+An edit can move a bounds check in one file and an inlined function in another. Rustc can now
+match locations across both files. When the updated line numbers take more or fewer bytes, LLVM
+moves the affected relocations with the rows. Rustc checks the new debug information against its
+own encoding and recompiles the unit if the two disagree. LLVM also checks the file when deciding
+where the debugger should stop, so two statements on the same line number in different files stay
+distinct.
+[Caller locations](https://github.com/astral-experiments/ohm-rust/pull/694) ·
+[Debug information](https://github.com/astral-experiments/ohm-rust/pull/702) ·
+[Line tables](https://github.com/astral-experiments/ohm-llvm/pull/76)
 
 Across two consecutive Ruff edits, the combined −34 SDK used 31.10% fewer instructions than signed
 −33. The workspace version bump used 0.44% more instructions, and the ty inference edit used 10.11%
@@ -1823,6 +1870,15 @@ See:
 
 **Status:** New optimization.
 
+During a procedural macro call, rustc uses a hash table to look up compiler values by handle. It
+converts most tokens directly. A negative numeric literal still needs two tokens.
+[Procedural macro calls](https://github.com/astral-experiments/ohm-rust/pull/698)
+
+Moving a derive can leave the generated method unchanged. For simple derived methods whose
+locations all point to the macro definition, rustc can reuse the earlier code without regenerating
+LLVM IR.
+[Moving a derive](https://github.com/astral-experiments/ohm-rust/pull/695)
+
 A debug build can run a macro from `ruff_macros` on every edit. On x86-64 Linux, Ohm can split a
 large registry helper such as `syn` into two codegen units. Only units that directly import
 `proc_macro` get LLVM’s level 1 optimizations. This limits how much work the first build spends
@@ -1883,6 +1939,11 @@ crate.
 For example, suppose you edit a private helper in `parser.rs`. If the edit leaves `network.rs` and
 the inputs to its cached lint passes unchanged, Ohm can replay that module's warnings while checking
 the code affected by your edit.
+
+For a call like `map.get(&key)`, Clippy can rule out `unnecessary_to_owned` by inspecting the
+argument. It only looks up the method’s `Borrow` bound for calls that could trigger the lint, such
+as `map.get(&key.to_owned())`.
+[Clippy queries](https://github.com/astral-experiments/ohm-rust-clippy/pull/130)
 
 In an earlier Ruff experiment, we applied three edits and compared Clippy with and without this
 cache. Average Clippy time fell from 40.55 to 38.85 seconds, about 4.2%. In a separate benchmark
