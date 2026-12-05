@@ -8,6 +8,8 @@ experimental defaults. See the [benchmarks](../BENCHMARKS.md) for measurements a
 
 ### 1. Avoid rebuilding dependents after private changes
 
+**Status:** New optimization.
+
 Cargo normally recompiles a crate when a dependency changes. Ohm hashes the public interface of
 eligible libraries and reuses dependent crates when that interface is unchanged. For example,
 editing a private helper in `parser` can rebuild `parser` while leaving `linter`, which depends on
@@ -20,6 +22,8 @@ interface changes, Cargo can start compiling dependents as soon as fresh metadat
 [Cargo reuse](https://github.com/astral-experiments/ohm-cargo/pull/717)
 
 ### 2. Relink executables without recompiling them
+
+**Status:** Rust proposal, implemented in Ohm.
 
 Ohm implements the [Relink, don't rebuild](https://github.com/rust-lang/compiler-team/issues/790)
 proposal for eligible executables and tests. After a dependency changes, Cargo can reuse the
@@ -35,6 +39,8 @@ development builds with limited debug information. It is off by default. Debugge
 [Separate debug files](https://github.com/astral-experiments/ohm-cargo/pull/816)
 
 ### 3. Reuse builds during checks
+
+**Status:** New optimization.
 
 After `cargo +ohm build`, a compatible `cargo +ohm check` or Clippy run can reuse metadata and
 compiler work from that build. Cargo validates compiler settings, dependency identities, inputs, and
@@ -52,6 +58,8 @@ that consume only diagnostics can use `-Zohm-terminal-checks=diagnostics`, which
 
 ### 4. Reuse checks during builds
 
+**Status:** New optimization, enabled by default for eligible debug builds.
+
 For eligible debug library builds, Ohm saves type-checking and borrow-checking results from
 `cargo check` and reuses them during a compatible native build. It also retains generated objects
 for future builds. Shared checkpoints use extra disk space. Release builds, test targets, procedural
@@ -61,6 +69,8 @@ macros, build scripts, and unsupported compiler configurations use ordinary beha
 [Compiler checkpoints](https://github.com/astral-experiments/ohm-rust/pull/740)
 
 ### 5. Share compiled dependencies across worktrees
+
+**Status:** New optimization.
 
 Set `CARGO_BUILD_BUILD_DIR` to the same directory across trusted projects or worktrees. Ohm can then
 share eligible compiled registry dependencies after validating the compiler, package, configuration,
@@ -74,6 +84,8 @@ those tools use untracked inputs.
 
 ### 6. Seed new worktrees from an existing build
 
+**Status:** New optimization.
+
 `cargo +ohm worktree add` prepares a Git worktree with compatible workspace artifacts and
 incremental state from an existing build. Where supported, it uses copy-on-write to share storage
 until either copy changes. The new checkout retains its own target directory and resolves manifests
@@ -81,6 +93,8 @@ and source paths for that checkout. Cargo rejects overlapping target directories
 [Worktree creation](https://github.com/astral-experiments/ohm-cargo/pull/745)
 
 ### 7. Start checking dependent crates earlier
+
+**Status:** New optimization.
 
 Ohm uses the idea behind [Headstart](https://github.com/PowderworksCode/headstart). Rustc publishes
 a library's interface metadata while it is still checking function bodies, allowing Cargo to begin
@@ -90,6 +104,8 @@ publishing provisional metadata, Cargo invalidates dependent work before the nex
 [Cargo scheduling](https://github.com/astral-experiments/ohm-cargo/pull/749)
 
 ### 8. Reuse integration tests that do not use a changed library
+
+**Status:** New optimization.
 
 An integration test may launch the package’s executable without linking its library. After a library
 edit, Ohm rebuilds the executable and reuses the test binary when rustc’s record from a successful
@@ -107,6 +123,8 @@ common commands that select one test directly.
 
 ### 9. Start compiling integration tests earlier
 
+**Status:** New optimization, enabled by default for eligible native tests.
+
 With Headstart and at least two build jobs, Ohm can compile an eligible native integration test
 while the package library is still compiling, even on the first build. Cargo accepts the result only
 if rustc confirms that the test does not use the library and the library completes successfully.
@@ -115,6 +133,8 @@ executables before running. Disable this default with `-Zohm-early-tests=no`.
 [Implementation](https://github.com/astral-experiments/ohm-cargo/pull/752)
 
 ### 10. Skip unused dev-dependency rebuilds in targeted tests
+
+**Status:** New optimization, enabled by default for eligible native library-test rebuilds.
 
 For an eligible native library-test rebuild, Ohm can omit a workspace dev dependency recorded as
 unused by the previous successful test build. If rustc cannot confirm that the dependency remains
@@ -130,6 +150,8 @@ Errors and warnings from an omitted dependency do not appear because Cargo never
 
 ### 11. Run ready test binaries while compilation continues
 
+**Status:** New experiment, opt-in.
+
 Opt in with `cargo +ohm -Zohm-ready-tests test` or `CARGO_UNSTABLE_OHM_READY_TESTS=true`. Cargo runs
 completed test binaries one at a time while other targets compile, after build scripts, application
 executables and native dynamic or static libraries have finished. Unsupported platforms, runners and
@@ -138,10 +160,12 @@ test stops after reading the terminal, so the shell can resume it with `fg` even
 missed.
 
 Tests may compete with compilation for resources, run in a different order, or make changes before a
-later compilation error. Use `-Zohm-ready-tests=no` to disable the experiment.
+later compilation error. Use `-Zohm-ready-tests=no` to disable it.
 [Implementation](https://github.com/astral-experiments/ohm-cargo/pull/755)
 
 ### 12. Reduce build artifact disk usage
+
+**Status:** New optimization.
 
 Ohm discards superseded incremental snapshots and keeps debug object filenames stable so rebuilds
 replace old files. It stores metadata more compactly and avoids duplicating it in eligible registry
@@ -159,6 +183,8 @@ worktree removal. [Garbage collection](https://github.com/astral-experiments/ohm
 
 ### 13. Use line tables by default
 
+**Status:** Existing stable Rust feature, enabled by default in Ohm.
+
 Development and test profiles default to line-table debug information, which preserves source
 locations in backtraces but omits the variable and type information an interactive debugger needs.
 Set `debug = true` in `[profile.dev]` for full debug information. Explicit profile, configuration
@@ -174,12 +200,16 @@ policy. [Default](https://github.com/astral-experiments/ohm-cargo/pull/747) ·
 
 ### 14. Use Wild for Linux linking
 
+**Status:** Existing linker, bundled and enabled by default in Ohm.
+
 Ohm bundles Wild and selects it by default for native x86-64 GNU/Linux builds unless you configure
 another linker. Wild reads archive members in parallel and uses up to 32 threads. It performs a
 complete link each time, but Ohm can provide previously compiled object files after a dependency
 edit. [Default linker](https://github.com/astral-experiments/ohm-cargo/pull/746)
 
 ### 15. Avoid repeated Cargo preparation work
+
+**Status:** New optimization.
 
 Ohm caches workspace dependency resolution and validated package and feature selections. It checks
 manifests, lockfiles, configuration, toolchains, requested roots, inherited versions and local
@@ -199,6 +229,8 @@ incomplete checkout follows the usual repair path.
 
 ### 16. Cache unchanged ThinLTO objects
 
+**Status:** New optimization, enabled by default for eligible Linux builds.
+
 For eligible non-incremental native Linux builds, Ohm caches the finished object for a ThinLTO unit.
 The cache key includes the compiler, target, options, bitcode and cross-unit optimization inputs, so
 reuse preserves the selected optimization settings. Compatible builds share objects through the
@@ -213,6 +245,8 @@ compilation. Disable the default with `-Zohm-thinlto-cache=no`, or disable all O
 ## rustfmt
 
 ### 17. Format only what changed
+
+**Status:** New optimization.
 
 Ohm’s `cargo fmt` caches successful formatting results for workspace packages. It skips packages
 whose sources, formatter and configuration still match. After an edit, it can check or format just
@@ -229,9 +263,7 @@ hide an in-place edit.
 [Cache and file identity](https://github.com/astral-experiments/ohm-rustfmt/pull/133) ·
 [Traversal](https://github.com/astral-experiments/ohm-rustfmt/pull/134)
 
-In an earlier Codex benchmark, a warm formatting check took 0.31 seconds with Ohm versus 11.91
-seconds with stock Rust. After an edit, it took 0.50 versus 12.44 seconds. The first Ruff formatting
-run took 8.94 versus 7.46 seconds, so filling the cache can cost time.
+Populating the formatting cache adds work to the first run.
 
 ## Rust compiler
 
@@ -240,6 +272,8 @@ stable Rust’s type checking defaults, including the stable borrow checker for 
 [Compiler defaults](https://github.com/astral-experiments/ohm-rust/pull/771)
 
 ### 18. Run the compiler frontend in parallel
+
+**Status:** Existing experimental Rust feature, enabled by default in Ohm.
 
 Cargo enables Rust’s experimental parallel frontend with up to eight threads. The frontend can parse
 and analyze independent parts of a crate even when Cargo has no other crates ready. For incremental
@@ -251,13 +285,16 @@ Cargo defaults. [Frontend threads](https://github.com/astral-experiments/ohm-car
 
 ### 19. Compile codegen units in batches
 
+**Status:** New optimization.
+
 Ohm sends later codegen units to LLVM in batches of up to two. This allows more compilation to
-overlap while bounding the intermediate code waiting for LLVM. In an earlier development-commit
-replay, batching improved ty by 7.6% and ripgrep by 2.0%, but slowed uv by 0.9%. CPU use rose for
-all three, and ty’s peak memory rose 6.2%.
+overlap while bounding the intermediate code waiting for LLVM. Batching can increase CPU and peak
+memory use, and may slow some workloads.
 [Codegen batches](https://github.com/astral-experiments/ohm-rust/pull/742)
 
 ### 20. Reuse compiler work across incremental builds
+
+**Status:** New optimization.
 
 Ohm keeps codegen units and generic instantiations in stable groups across edits. It tracks which
 crates provide each generic instantiation and which functions refer to it, so a changed caller need
@@ -305,18 +342,14 @@ afterward. LLVM can also verify and patch an immediate returned constant in an o
 x86-64 object, or update a supported imported symbol reference. The optimizer may use a stable wider
 bound when that preserves the program’s behavior. A failed lookup adds work, and objects that
 qualify in only one version can lose a later reuse opportunity. Supported assembly is checked
-explicitly. An earlier object can also survive a branch switch, which increases disk usage.
+explicitly. The cache can retain objects across branch switches.
 [Object reuse](https://github.com/astral-experiments/ohm-llvm/pull/90) ·
 [Constant returns](https://github.com/astral-experiments/ohm-llvm/pull/86) ·
 [Locations and verification](https://github.com/astral-experiments/ohm-rust/pull/820) ·
 [Line tables](https://github.com/astral-experiments/ohm-llvm/pull/97)
 
-These caches have real costs when empty or after eviction. In the Ohm 1.99.0-33 qualification
-against 1.99.0-32, the combined object-cache changes cut instructions for edited Ruff and ty
-rebuilds by 39.18% and 45.46%, while initial empty-cache builds used 4.00% and 5.05% more
-instructions. The first edits after eviction also regressed by about 9–10%. Those results describe
-that qualification SDK and workload, not a general speedup for the current release.
-[Qualification](https://github.com/astral-experiments/ohm-rust/pull/407)
+Populating the object cache and rebuilding after eviction add compilation work. Retaining objects
+across branch switches also uses more disk space.
 
 Rustc also reuses unchanged encoded metadata, including eligible source-written exported macros.
 Generated macros or changed locations require fresh encoding. Pass `-Zohm-metadata-macro-reuse=no`
@@ -325,6 +358,8 @@ matching dependency graph and recomputes it.
 
 ### 21. Reuse async code after it moves
 
+**Status:** New optimization.
+
 Moving an async function can change debugger locations without changing the layout of its saved
 state. Ohm tracks those separately so layout-dependent compiler work can remain reusable. By
 default, debug information omits declaration locations for generated coroutine states. Pass
@@ -332,6 +367,8 @@ default, debug information omits declaration locations for generated coroutine s
 [Async locations](https://github.com/astral-experiments/ohm-rust/pull/719)
 
 ### 22. Reduce repeated compiler work
+
+**Status:** New optimization.
 
 Ohm reduces work in compiler queries, metadata, macro expansion and LLVM. It builds dependency
 indexes while decoding the graph, copies unchanged encoded query data into the next cache, records
@@ -363,20 +400,23 @@ just the selected test while retaining the other tests for dead-code analysis. T
 
 ### 23. Reduce allocator page-clearing work
 
-On Linux, Ohm disables transparent huge pages in rustc’s mimalloc allocator by default. An earlier
-Ruff profile found that clearing huge pages accounted for roughly 40% of sampled CPU time. The
-`MIMALLOC_ALLOW_THP` environment override remains available.
-[Allocator setting](https://github.com/astral-sh/ohm-rust/pull/191)
+**Status:** Default allocator setting on Linux.
+
+On Linux, Ohm disables transparent huge pages in rustc’s mimalloc allocator by default to reduce the
+work spent clearing large memory pages. The `MIMALLOC_ALLOW_THP` environment override remains
+available. [Allocator setting](https://github.com/astral-sh/ohm-rust/pull/191)
 
 ### 24. Avoid generating async bodies for metadata
 
+**Status:** New optimization.
+
 During `cargo check`, rustc needs the layout of an async function’s saved state but usually does not
 need the code that resumes or drops it. Ohm computes the layout first and generates those bodies
-later when a build needs them. An earlier `codex-core` experiment reduced metadata from 23.43 to
-11.34 MB, with a much smaller change in compilation time.
-[Async metadata](https://github.com/astral-experiments/ohm-rust/pull/719)
+when a build needs them. [Async metadata](https://github.com/astral-experiments/ohm-rust/pull/719)
 
 ### 25. Reuse compiler work generated by derive macros
+
+**Status:** New optimization.
 
 A derive macro still runs and can observe its current source location. When its inputs and generated
 methods remain unchanged, rustc anchors the generated definitions near source-written definitions
@@ -407,13 +447,13 @@ With Ohm defaults enabled, `CARGO_UNSTABLE_OHM_OPTIMIZE_MACRO_DEPS=true` compile
 libraries at optimization level 1 for host macros. It is off by default. A workspace macro must
 declare the matching dependency with its `proc-macro` feature active, and profile overrides take
 precedence. The first build does more work and can retain an extra copy for build scripts or the
-application. In a Ohm 1.100.0-11 Ruff replay, the initial check used 9.93% more instructions, while
-an edit and reversal together used 3.80% fewer.
-[Macro dependencies](https://github.com/astral-experiments/ohm-cargo/pull/696)
+application. [Macro dependencies](https://github.com/astral-experiments/ohm-cargo/pull/696)
 
 ## Clippy
 
 ### 26. Reuse Clippy results for unchanged modules
+
+**Status:** New optimization.
 
 Ohm caches selected Clippy lint passes through rustc’s incremental query system. Editing a private
 helper in one module can leave another module’s warnings reusable. Lints whose inputs cannot be
@@ -426,10 +466,11 @@ suggestion order matters. It also preserves grouping in fixes such as rewriting
 [Cached passes and fixes](https://github.com/astral-experiments/ohm-rust-clippy/pull/135) ·
 [Avoiding unnecessary analysis](https://github.com/astral-experiments/ohm-rust-clippy/pull/136)
 
-An earlier three-edit Ruff experiment reduced average Clippy time from 40.55 to 38.85 seconds. A
-direct Clippy-driver benchmark on a small crate increased from 52.99 to 60.92 milliseconds.
+Maintaining the lint cache can add overhead on small crates.
 
 ### 27. Preserve dependency reuse during Clippy
+
+**Status:** New optimization.
 
 Clippy compiles workspace packages through its wrapper but uses rustc for ordinary dependencies. Ohm
 reuses compatible dependency check and build results when switching between rustc and Clippy, while
@@ -442,14 +483,11 @@ when the client sees only a public alias.
 [Driver checks](https://github.com/astral-experiments/ohm-cargo/pull/814) ·
 [Private metadata](https://github.com/astral-experiments/ohm-rust-clippy/pull/138)
 
-In an earlier Codex replay, Clippy fell from 124.56 to 56.99 seconds. A separate experiment that
-also sped up registry manifest parsing used 65.63% fewer instructions for an alternating uv
-check–Clippy cycle and 56.78% fewer for Clippy after a `uvx` edit.
-[Measurement](https://github.com/astral-experiments/ohm-cargo/pull/476)
-
 ## Documentation tests
 
 ### 28. Cache inline doctests
+
+**Status:** New optimization, enabled by default for eligible documentation tests.
 
 Ohm enables doctest caching by default for eligible host tests of Rust 2024 libraries. It caches
 supported inline examples and compiled objects. It still runs each selected test and links again to
@@ -468,7 +506,3 @@ restore the default for one command.
 Cargo verifies the package path, build-script environment, module lookup, macro resolution and test
 selection before reuse. An unsupported input or missing evidence causes a normal rustdoc run.
 [Cached doctests](https://github.com/astral-experiments/ohm-cargo/pull/784)
-
-The −15 Ruff benchmark opted into `all`. Warm doctests took 1.90 seconds with Ohm versus 16.31
-seconds with stock Rust. Both passed 207 examples and ignored nine.
-[Benchmark](https://github.com/astral-experiments/ohm/pull/512)
