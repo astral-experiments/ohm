@@ -1,6 +1,6 @@
 # Optimizations
 
-Ohm 1.100.0-1 builds on Rust 1.100.0 and LLVM 23.1.5. It includes the following changes to Rust, Cargo, Clippy, and rustfmt.
+Ohm 1.100.0-15 builds on Rust 1.100.0 and LLVM 23.1.5. It includes the following changes to Rust, Cargo, LLVM, Clippy, and rustfmt.
 
 ## Cargo and builds
 
@@ -26,7 +26,9 @@ headers and source locations that downstream crates need. This also applies when
 macro. For native builds, Ohm tracks re-exported locations and identifies macro expansions across
 edits, so renumbering an unrelated expansion does not necessarily force a rebuild. A change to a
 location used by a caller still invalidates the cached metadata. If a procedural macro observes a
-source span from another crate, Cargo reruns the affected compiler unit on subsequent builds.
+source span from another crate, Cargo reruns the affected compiler unit on subsequent builds. The
+interface hash also covers reachable types and traits, macro aliases, documentation links, and
+source locations that callers can observe.
 
 In a uv benchmark, we made a private change to uv's JSON parser in `uv-pypi-types`, then checked the
 dependent `uv-client` crate, which took a median of 4.93 seconds without public API hashing and 2.16
@@ -37,18 +39,13 @@ In a separate experiment, the compact metadata graph reduced the time to check R
 
 See:
 
-- [Rust #194](https://github.com/astral-sh/ohm-rust/pull/194)
-- [Rust #201](https://github.com/astral-sh/ohm-rust/pull/201)
-- [Rust #232](https://github.com/astral-sh/ohm-rust/pull/232)
-- [Rust #233](https://github.com/astral-sh/ohm-rust/pull/233)
-- [Cargo #254](https://github.com/astral-sh/ohm-cargo/pull/254)
-- [Cargo #261](https://github.com/astral-sh/ohm-cargo/pull/261)
-- [Rust #243](https://github.com/astral-sh/ohm-rust/pull/243)
-- [Rust #245](https://github.com/astral-sh/ohm-rust/pull/245)
-- [Rust #43](https://github.com/astral-sh/ohm-rust/pull/43)
-- [Cargo #53](https://github.com/astral-sh/ohm-cargo/pull/53)
-- [Cargo #55](https://github.com/astral-sh/ohm-cargo/pull/55)
-- [Cargo #71](https://github.com/astral-sh/ohm-cargo/pull/71)
+- [Rust #751](https://github.com/astral-experiments/ohm-rust/pull/751)
+- [Rust #708](https://github.com/astral-experiments/ohm-rust/pull/708)
+- [Cargo #773](https://github.com/astral-experiments/ohm-cargo/pull/773)
+- [Rust #753](https://github.com/astral-experiments/ohm-rust/pull/753)
+- [Cargo #717](https://github.com/astral-experiments/ohm-cargo/pull/717)
+- [Cargo #720](https://github.com/astral-experiments/ohm-cargo/pull/720)
+- [Cargo #722](https://github.com/astral-experiments/ohm-cargo/pull/722)
 
 ### 2. Relink executables without recompiling them
 
@@ -60,7 +57,12 @@ compiled code is still valid, Ohm reuses that code and reruns the linker to incl
 dependency. Before relinking, Cargo verifies the list of link inputs and the contents of each
 saved object file. If an input is missing or a checksum fails, Cargo recompiles the target.
 Changes involving procedural macros, build scripts, or native libraries may also require
-recompilation.
+recompilation. Use `-Zrelink-only=no` to disable relinking reuse.
+
+On x86-64 GNU/Linux, `-Zohm-split-limited-debuginfo` can keep library debug records out of repeated
+links for eligible development builds with limited debug information. It is off by default. The
+debugger needs the matching `.dwo` files at their original paths, and cleaning or rebuilding can
+remove them.
 
 Ohm keeps saved link objects separate from the incremental cache. If inline assembly can read a
 file, the compiler rebuilds the affected code; it can reuse code containing supported register-only
@@ -80,29 +82,21 @@ In the `linter` and `parser` example above, the linker combines their compiled c
 existing compiled code. The resulting executable includes the fix even though Ohm did not recompile
 the linter's own code.
 
-In a release benchmark, we changed a dependency, then rebuilt and ran a uv test. The median time for
-the command fell from 26.27 to 3.79 seconds.
+In a release benchmark, we changed a dependency, then rebuilt and ran a uv integration test. The median
+time for the command fell from 21.96 to 2.20 seconds.
 
 See:
 
-- [Cargo #51](https://github.com/astral-sh/ohm-cargo/pull/51)
-- [Cargo #52](https://github.com/astral-sh/ohm-cargo/pull/52)
-- [Cargo #197](https://github.com/astral-sh/ohm-cargo/pull/197)
-- [Cargo #198](https://github.com/astral-sh/ohm-cargo/pull/198)
-- [Cargo #234](https://github.com/astral-sh/ohm-cargo/pull/234)
-- [Cargo #236](https://github.com/astral-sh/ohm-cargo/pull/236)
-- [Rust #255](https://github.com/astral-experiments/ohm-rust/pull/255)
-- [Rust #267](https://github.com/astral-experiments/ohm-rust/pull/267)
-- [Rust #268](https://github.com/astral-experiments/ohm-rust/pull/268)
-- [Rust #270](https://github.com/astral-experiments/ohm-rust/pull/270)
-- [Rust #275](https://github.com/astral-experiments/ohm-rust/pull/275)
-- [Rust #276](https://github.com/astral-experiments/ohm-rust/pull/276)
-- [Rust #277](https://github.com/astral-experiments/ohm-rust/pull/277)
-- [Rust #281](https://github.com/astral-experiments/ohm-rust/pull/281)
-- [Cargo #294](https://github.com/astral-experiments/ohm-cargo/pull/294)
-- [Cargo #330](https://github.com/astral-experiments/ohm-cargo/pull/330)
-- [Cargo #382](https://github.com/astral-experiments/ohm-cargo/pull/382)
-- [Cargo #424](https://github.com/astral-experiments/ohm-cargo/pull/424)
+- [Cargo #718](https://github.com/astral-experiments/ohm-cargo/pull/718)
+- [Cargo #717](https://github.com/astral-experiments/ohm-cargo/pull/717)
+- [Cargo #724](https://github.com/astral-experiments/ohm-cargo/pull/724)
+- [Cargo #775](https://github.com/astral-experiments/ohm-cargo/pull/775)
+- [Rust #754](https://github.com/astral-experiments/ohm-rust/pull/754)
+- [Rust #755](https://github.com/astral-experiments/ohm-rust/pull/755)
+- [Rust #756](https://github.com/astral-experiments/ohm-rust/pull/756)
+- [Cargo #778](https://github.com/astral-experiments/ohm-cargo/pull/778)
+- [Cargo #779](https://github.com/astral-experiments/ohm-cargo/pull/779)
+- [Cargo #816](https://github.com/astral-experiments/ohm-cargo/pull/816)
 
 ### 3. Reuse builds during checks
 
@@ -124,10 +118,17 @@ the first check's results.
 If one compiler invocation would see both a native and a checked copy of the same library, Cargo
 checks the dependencies that would introduce the conflicting copy. Other roots and host procedural
 macros can still reuse their native artifacts. Cargo also reruns a check when its saved outputs are
-incomplete rather than replaying stale diagnostics.
+incomplete rather than replaying stale diagnostics. If a selected target loses its metadata file,
+Cargo repairs that output while retaining dependencies it already verified. After `cargo clean -p`,
+it validates surviving dependencies before rebuilding the cleaned package.
 
-In the release benchmarks, we built each project and then timed a check. The uv check took 70.46
-seconds with stock Rust and 23.90 seconds with Ohm; the Codex check took 125.54 and 63.67 seconds,
+For standalone checks, opt into `-Zohm-terminal-checks` to avoid writing library metadata when no
+other target needs it. Checking a dependent later can require another compilation. JSON clients that
+only read diagnostics can opt into `-Zohm-terminal-checks=diagnostics`, which may report an empty
+`filenames` array. Leave this setting off if another tool reads the metadata file.
+
+In the release benchmarks, we built each project and then timed a check. The uv check took 56.38
+seconds with stock Rust and 9.35 seconds with Ohm; the Codex check took 102.53 and 24.60 seconds,
 respectively.
 
 In a Linux uv experiment, reusing native dependencies reduced the median time for the first check
@@ -135,19 +136,14 @@ after `cargo test --no-run` from 36.1 to 22.2 seconds.
 
 See:
 
-- [Cargo #75](https://github.com/astral-sh/ohm-cargo/pull/75)
-- [Cargo #91](https://github.com/astral-sh/ohm-cargo/pull/91)
-- [Cargo #89](https://github.com/astral-sh/ohm-cargo/pull/89)
-- [Cargo #149](https://github.com/astral-sh/ohm-cargo/pull/149)
-- [Cargo #150](https://github.com/astral-sh/ohm-cargo/pull/150)
-- [Cargo #152](https://github.com/astral-sh/ohm-cargo/pull/152)
-- [Cargo #154](https://github.com/astral-sh/ohm-cargo/pull/154)
-- [Cargo #169](https://github.com/astral-sh/ohm-cargo/pull/169)
-- [Cargo #170](https://github.com/astral-sh/ohm-cargo/pull/170)
-- [Cargo #171](https://github.com/astral-sh/ohm-cargo/pull/171)
-- [Cargo #178](https://github.com/astral-sh/ohm-cargo/pull/178)
-- [Cargo #253](https://github.com/astral-sh/ohm-cargo/pull/253)
-- [Cargo #305](https://github.com/astral-experiments/ohm-cargo/pull/305)
+- [Cargo #735](https://github.com/astral-experiments/ohm-cargo/pull/735)
+- [Cargo #741](https://github.com/astral-experiments/ohm-cargo/pull/741)
+- [Cargo #753](https://github.com/astral-experiments/ohm-cargo/pull/753)
+- [Cargo #760](https://github.com/astral-experiments/ohm-cargo/pull/760)
+- [Cargo #756](https://github.com/astral-experiments/ohm-cargo/pull/756)
+- [Cargo #803](https://github.com/astral-experiments/ohm-cargo/pull/803)
+- [Cargo #776](https://github.com/astral-experiments/ohm-cargo/pull/776)
+- [Cargo #817](https://github.com/astral-experiments/ohm-cargo/pull/817)
 
 ### 4. Reuse checks during builds
 
@@ -172,10 +168,8 @@ warm-cycle comparison was slightly slower with sharing, at 5.80 versus 5.72 seco
 
 See:
 
-- [Cargo #145](https://github.com/astral-sh/ohm-cargo/pull/145)
-- [Rust #177](https://github.com/astral-sh/ohm-rust/pull/177)
-- [Rust #187](https://github.com/astral-sh/ohm-rust/pull/187)
-- [Rust #338](https://github.com/astral-experiments/ohm-rust/pull/338)
+- [Cargo #751](https://github.com/astral-experiments/ohm-cargo/pull/751)
+- [Rust #740](https://github.com/astral-experiments/ohm-rust/pull/740)
 
 ### 5. Share compiled dependencies across worktrees
 
@@ -188,7 +182,8 @@ build inputs match before it reuses a dependency, and uses locks to coordinate c
 Each worktree keeps its incremental compiler state, documentation, scratch files, and final
 outputs in its own target directory. The shared build directory holds eligible registry artifacts
 and reusable ThinLTO objects. Additional trust settings allow reuse of procedural macros and
-native tools, but that reuse can be unsound.
+native tools, but that reuse can be unsound. Set `CARGO_UNSTABLE_OHM_PROC_MACRO_TRUST=all` or
+`CARGO_UNSTABLE_OHM_NATIVE_TOOL_TRUST=all` only if you trust those tools to track every input.
 
 For example, suppose you build your project on `main`, then build a fix in a second worktree. Both
 worktrees use the same version of `memchr` with the same features and build settings. If they share
@@ -199,17 +194,17 @@ As long as each has its own target directory, Cargo keeps their intermediate fil
 worktree's build scripts get their own `OUT_DIR`, and running `cargo clean` in one worktree
 preserves the other's files.
 
-In the release benchmarks, building uv's `uv-normalize` in a second worktree took 9.54 seconds with
-stock Rust and 1.64 seconds with Ohm. Building Codex's `codex-utils-string` took 3.97 and 0.75
+In the release benchmarks, building uv's `uv-normalize` in a second worktree took 6.90 seconds with
+stock Rust and 0.46 seconds with Ohm. Building Codex's `codex-utils-string` took 2.71 and 0.57
 seconds, respectively.
 
 See:
 
-- [Cargo #77](https://github.com/astral-sh/ohm-cargo/pull/77)
-- [Cargo #78](https://github.com/astral-sh/ohm-cargo/pull/78)
-- [Cargo #158](https://github.com/astral-sh/ohm-cargo/pull/158)
-- [Cargo #211](https://github.com/astral-sh/ohm-cargo/pull/211)
-- [Cargo #213](https://github.com/astral-sh/ohm-cargo/pull/213)
+- [Cargo #736](https://github.com/astral-experiments/ohm-cargo/pull/736)
+- [Cargo #737](https://github.com/astral-experiments/ohm-cargo/pull/737)
+- [Cargo #756](https://github.com/astral-experiments/ohm-cargo/pull/756)
+- [Cargo #765](https://github.com/astral-experiments/ohm-cargo/pull/765)
+- [Cargo #766](https://github.com/astral-experiments/ohm-cargo/pull/766)
 
 ### 6. Seed new worktrees from an existing build
 
@@ -229,9 +224,8 @@ were 25.08 and 8.33 seconds.
 
 See:
 
-- [Cargo #101](https://github.com/astral-sh/ohm-cargo/pull/101)
-- [Cargo #126](https://github.com/astral-sh/ohm-cargo/pull/126)
-- [Rust #91](https://github.com/astral-sh/ohm-rust/pull/91)
+- [Cargo #745](https://github.com/astral-experiments/ohm-cargo/pull/745)
+- [Rust #756](https://github.com/astral-experiments/ohm-rust/pull/756)
 
 ### 7. Start checking dependent crates earlier
 
@@ -256,10 +250,10 @@ seconds (26.1% faster).
 
 See:
 
-- [Rust #156](https://github.com/astral-sh/ohm-rust/pull/156)
-- [Cargo #133](https://github.com/astral-sh/ohm-cargo/pull/133)
-- [Cargo #279](https://github.com/astral-experiments/ohm-cargo/pull/279)
-- [Cargo #280](https://github.com/astral-experiments/ohm-cargo/pull/280)
+- [Rust #733](https://github.com/astral-experiments/ohm-rust/pull/733)
+- [Cargo #749](https://github.com/astral-experiments/ohm-cargo/pull/749)
+- [Cargo #776](https://github.com/astral-experiments/ohm-cargo/pull/776)
+- [Cargo #773](https://github.com/astral-experiments/ohm-cargo/pull/773)
 
 ### 8. Reuse integration tests that do not use a changed library
 
@@ -286,8 +280,7 @@ from 8.26 to 5.14 seconds. After an edit to another unused workspace library, it
 
 See:
 
-- [Cargo #72](https://github.com/astral-sh/ohm-cargo/pull/72)
-- [Cargo #73](https://github.com/astral-sh/ohm-cargo/pull/73)
+- [Cargo #724](https://github.com/astral-experiments/ohm-cargo/pull/724)
 
 ### 9. Start compiling integration tests earlier
 
@@ -307,9 +300,7 @@ If the library has already finished, Cargo compiles the integration test against
 
 See:
 
-- [Cargo #146](https://github.com/astral-sh/ohm-cargo/pull/146)
-- [Cargo #147](https://github.com/astral-sh/ohm-cargo/pull/147)
-- [Cargo #260](https://github.com/astral-sh/ohm-cargo/pull/260)
+- [Cargo #752](https://github.com/astral-experiments/ohm-cargo/pull/752)
 
 ### 10. Skip unused dev-dependency rebuilds in targeted tests
 
@@ -334,7 +325,7 @@ seconds without it; uv's took 26.22 and 30.97 seconds, respectively.
 
 See:
 
-- [Cargo #161](https://github.com/astral-sh/ohm-cargo/pull/161)
+- [Cargo #759](https://github.com/astral-experiments/ohm-cargo/pull/759)
 
 ### 11. Run ready test binaries while compilation continues
 
@@ -342,8 +333,11 @@ See:
 
 Run `cargo +ohm -Zohm-ready-tests test` to start tests while Cargo is still compiling. Test binaries
 run one at a time, with their ordinary arguments and environment. Build scripts, application
-executables, and dynamic libraries must finish before tests start. Unsupported platforms, custom
-runners, and incompatible terminal configurations retain ordinary execution.
+executables, and all static and dynamic library outputs must finish before tests start. Unsupported
+platforms, custom runners, and incompatible terminal configurations retain ordinary execution.
+
+On Linux and macOS, Cargo detects when a background test stops to read the terminal, even if a
+relayed stop signal is missed, so the shell can resume the job with `fg`.
 
 Running tests alongside compilation can shorten the command, but it can also slow it down if they
 compete for CPU, memory, or disk bandwidth. Tests may run in a different order and can make changes
@@ -357,7 +351,7 @@ same 868 tests.
 
 See:
 
-- [Cargo #153](https://github.com/astral-sh/ohm-cargo/pull/153)
+- [Cargo #755](https://github.com/astral-experiments/ohm-cargo/pull/755)
 
 ### 12. Reduce build artifact disk usage
 
@@ -398,22 +392,18 @@ disk space for Ruff and 35% less for uv.
 
 See:
 
-- [Cargo #68](https://github.com/astral-sh/ohm-cargo/pull/68)
-- [Cargo #157](https://github.com/astral-sh/ohm-cargo/pull/157)
-- [Cargo #158](https://github.com/astral-sh/ohm-cargo/pull/158)
-- [Cargo #160](https://github.com/astral-sh/ohm-cargo/pull/160)
-- [Cargo #174](https://github.com/astral-sh/ohm-cargo/pull/174)
-- [Cargo #187](https://github.com/astral-sh/ohm-cargo/pull/187)
-- [Cargo #188](https://github.com/astral-sh/ohm-cargo/pull/188)
-- [Cargo #189](https://github.com/astral-sh/ohm-cargo/pull/189)
-- [Cargo #190](https://github.com/astral-sh/ohm-cargo/pull/190)
-- [Cargo #191](https://github.com/astral-sh/ohm-cargo/pull/191)
-- [Cargo #306](https://github.com/astral-experiments/ohm-cargo/pull/306)
-- [Cargo #308](https://github.com/astral-experiments/ohm-cargo/pull/308)
-- [Cargo #77](https://github.com/astral-sh/ohm-cargo/pull/77)
-- [Rust #97](https://github.com/astral-sh/ohm-rust/pull/97)
-- [Rust #98](https://github.com/astral-sh/ohm-rust/pull/98)
-- [Rust #123](https://github.com/astral-sh/ohm-rust/pull/123)
+- [Cargo #731](https://github.com/astral-experiments/ohm-cargo/pull/731)
+- [Cargo #757](https://github.com/astral-experiments/ohm-cargo/pull/757)
+- [Cargo #756](https://github.com/astral-experiments/ohm-cargo/pull/756)
+- [Cargo #758](https://github.com/astral-experiments/ohm-cargo/pull/758)
+- [Cargo #761](https://github.com/astral-experiments/ohm-cargo/pull/761)
+- [Cargo #763](https://github.com/astral-experiments/ohm-cargo/pull/763)
+- [Cargo #764](https://github.com/astral-experiments/ohm-cargo/pull/764)
+- [Cargo #770](https://github.com/astral-experiments/ohm-cargo/pull/770)
+- [Cargo #736](https://github.com/astral-experiments/ohm-cargo/pull/736)
+- [Rust #718](https://github.com/astral-experiments/ohm-rust/pull/718)
+- [Rust #756](https://github.com/astral-experiments/ohm-rust/pull/756)
+- [Rust #721](https://github.com/astral-experiments/ohm-rust/pull/721)
 
 ### 13. Use line tables by default
 
@@ -426,11 +416,14 @@ builds, set `debug = true` in `[profile.dev]`. Explicit profile, configuration, 
 settings take precedence over Ohm's default.
 
 For example, a panic backtrace can still point to `parser.rs:42`. If you stop there in a debugger
-and want to inspect a local variable such as `tokens`, rebuild with full debug information.
+and want to inspect a local variable such as `tokens`, rebuild with full debug information. Cargo
+retains the original compilation directory and skips automatic worktree seeding for full-debug
+units so the debugger finds the right checkout. `-Zohm-worktree-seeds=yes` overrides that safeguard.
 
 See:
 
-- [Cargo #127](https://github.com/astral-sh/ohm-cargo/pull/127)
+- [Cargo #747](https://github.com/astral-experiments/ohm-cargo/pull/747)
+- [Cargo #807](https://github.com/astral-experiments/ohm-cargo/pull/807)
 
 ### 14. Use Wild for Linux linking
 
@@ -447,8 +440,7 @@ at the output path so the other link still opens the previous executable.
 
 See:
 
-- [Cargo #114](https://github.com/astral-sh/ohm-cargo/pull/114)
-- [Cargo #139](https://github.com/astral-sh/ohm-cargo/pull/139)
+- [Cargo #746](https://github.com/astral-experiments/ohm-cargo/pull/746)
 - [Ohm #112](https://github.com/astral-sh/ohm/pull/112)
 - [Ohm #181](https://github.com/astral-sh/ohm/pull/181)
 
@@ -459,8 +451,9 @@ See:
 Cargo resolves the workspace's dependencies before many commands. Ohm saves that result and reuses
 it when the relevant manifest contents, lockfile, configuration, and toolchain have not changed.
 Cargo can reuse the selected versions after edits confined to trailing profile tables or workspace
-Rust and Clippy lint tables, while still applying the new settings. It still resolves the packages
-and features needed by the current command.
+Rust and Clippy lint tables, while still applying the new settings. Cargo can also reuse validated
+package and feature selections for the current command, and keeps two recent resolutions for branch
+switches. Changes to the selected roots or features invalidate the affected selection.
 
 For example, fixing a bug in `parse_number` leaves the workspace's dependency versions unchanged.
 The next check can reuse the saved resolution. Adding a dependency to `Cargo.toml` invalidates it,
@@ -488,44 +481,19 @@ untracked files are visible.
 
 See:
 
-- [Cargo #66](https://github.com/astral-sh/ohm-cargo/pull/66)
-- [Cargo #88](https://github.com/astral-sh/ohm-cargo/pull/88)
-- [Cargo #16](https://github.com/astral-sh/ohm-cargo/pull/16)
-- [Cargo #143](https://github.com/astral-sh/ohm-cargo/pull/143)
-- [Cargo #167](https://github.com/astral-sh/ohm-cargo/pull/167)
-- [Cargo #175](https://github.com/astral-sh/ohm-cargo/pull/175)
-- [Cargo #176](https://github.com/astral-sh/ohm-cargo/pull/176)
-- [Cargo #177](https://github.com/astral-sh/ohm-cargo/pull/177)
-- [Cargo #178](https://github.com/astral-sh/ohm-cargo/pull/178)
-- [Cargo #179](https://github.com/astral-sh/ohm-cargo/pull/179)
-- [Cargo #180](https://github.com/astral-sh/ohm-cargo/pull/180)
-- [Cargo #181](https://github.com/astral-sh/ohm-cargo/pull/181)
-- [Cargo #182](https://github.com/astral-sh/ohm-cargo/pull/182)
-- [Cargo #183](https://github.com/astral-sh/ohm-cargo/pull/183)
-- [Cargo #184](https://github.com/astral-sh/ohm-cargo/pull/184)
-- [Cargo #185](https://github.com/astral-sh/ohm-cargo/pull/185)
-- [Cargo #186](https://github.com/astral-sh/ohm-cargo/pull/186)
-- [Cargo #235](https://github.com/astral-sh/ohm-cargo/pull/235)
-- [Cargo #237](https://github.com/astral-sh/ohm-cargo/pull/237)
-- [Cargo #238](https://github.com/astral-sh/ohm-cargo/pull/238)
-- [Cargo #239](https://github.com/astral-sh/ohm-cargo/pull/239)
-- [Cargo #240](https://github.com/astral-sh/ohm-cargo/pull/240)
-- [Cargo #242](https://github.com/astral-sh/ohm-cargo/pull/242)
-- [Cargo #243](https://github.com/astral-sh/ohm-cargo/pull/243)
-- [Cargo #244](https://github.com/astral-sh/ohm-cargo/pull/244)
-- [Cargo #262](https://github.com/astral-sh/ohm-cargo/pull/262)
-- [Cargo #263](https://github.com/astral-sh/ohm-cargo/pull/263)
-- [Cargo #245](https://github.com/astral-sh/ohm-cargo/pull/245)
-- [Cargo #246](https://github.com/astral-sh/ohm-cargo/pull/246)
-- [Cargo #247](https://github.com/astral-sh/ohm-cargo/pull/247)
-- [Cargo #248](https://github.com/astral-sh/ohm-cargo/pull/248)
-- [Cargo #249](https://github.com/astral-sh/ohm-cargo/pull/249)
-- [Cargo #250](https://github.com/astral-sh/ohm-cargo/pull/250)
-- [Cargo #258](https://github.com/astral-sh/ohm-cargo/pull/258)
-- [Rust #241](https://github.com/astral-sh/ohm-rust/pull/241)
-- [Cargo #286](https://github.com/astral-experiments/ohm-cargo/pull/286)
-- [Cargo #287](https://github.com/astral-experiments/ohm-cargo/pull/287)
-- [Cargo #288](https://github.com/astral-experiments/ohm-cargo/pull/288)
+- [Cargo #725](https://github.com/astral-experiments/ohm-cargo/pull/725)
+- [Cargo #786](https://github.com/astral-experiments/ohm-cargo/pull/786)
+- [Cargo #774](https://github.com/astral-experiments/ohm-cargo/pull/774)
+- [Cargo #756](https://github.com/astral-experiments/ohm-cargo/pull/756)
+- [Cargo #772](https://github.com/astral-experiments/ohm-cargo/pull/772)
+- [Cargo #787](https://github.com/astral-experiments/ohm-cargo/pull/787)
+- [Cargo #727](https://github.com/astral-experiments/ohm-cargo/pull/727)
+- [Cargo #730](https://github.com/astral-experiments/ohm-cargo/pull/730)
+- [Cargo #762](https://github.com/astral-experiments/ohm-cargo/pull/762)
+- [Cargo #729](https://github.com/astral-experiments/ohm-cargo/pull/729)
+- [Cargo #785](https://github.com/astral-experiments/ohm-cargo/pull/785)
+- [Cargo #773](https://github.com/astral-experiments/ohm-cargo/pull/773)
+- [Rust #739](https://github.com/astral-experiments/ohm-rust/pull/739)
 
 ### 16. Cache unchanged ThinLTO objects
 
@@ -547,9 +515,9 @@ cache misses or failures. Use `-Zohm-thinlto-cache=no` to disable this default, 
 
 See:
 
-- [Cargo #142](https://github.com/astral-sh/ohm-cargo/pull/142)
-- [Cargo #164](https://github.com/astral-sh/ohm-cargo/pull/164)
-- [Rust #164](https://github.com/astral-sh/ohm-rust/pull/164)
+- [Cargo #750](https://github.com/astral-experiments/ohm-cargo/pull/750)
+- [Cargo #761](https://github.com/astral-experiments/ohm-cargo/pull/761)
+- [Rust #734](https://github.com/astral-experiments/ohm-rust/pull/734)
 
 ## rustfmt
 
@@ -561,34 +529,32 @@ After a successful run, Ohm's `cargo fmt` remembers which workspace packages it 
 skip those packages on the next run if their sources, configuration, and formatter have not changed.
 When a module changes, Ohm can format or verify just that module if it can determine which crate
 owns it and how the modules connect. Otherwise, it formats the whole crate. Set `OHM_INCREMENTAL_FMT=0`
-to disable the cache.
+to disable the cache. Ohm validates the files rustfmt read, including runtime libraries, and
+falls back to a full pass when inputs change concurrently or it cannot verify the module graph.
+When manifest and source edits affect only some targets, it can check those targets separately.
 
 Ohm also reduces filesystem and parsing work during formatting. For example, on Linux it can resolve
 eligible paths with a single filesystem lookup, and it can skip scanning for comments when the text
 contains no `/` character.
 
-In the Codex release benchmark, checking formatting on unchanged sources took 11.91 seconds with
-stock Rust and 0.31 seconds with Ohm. After an edit, it took 12.44 and 0.50 seconds, respectively.
-Ohm's formatting cache was already warm in both cases. In a Ruff benchmark, the first formatting run
-took 7.46 seconds with stock Rust and 8.94 seconds with Ohm.
-
-In a separate Linux experiment on a warm Ruff workspace, formatting one edit that required a rewrite
-fell from 4.62 to 0.37 seconds.
+In the Codex benchmark, checking formatting on unchanged sources took 10.50 seconds with
+stock Rust and 0.18 seconds with Ohm. After an edit, it took 10.28 and 0.29 seconds, respectively.
+Ohm's formatting cache was already warm in both cases. Filling the cache can make a first run slower.
 
 See:
 
-- [rustfmt #13](https://github.com/astral-sh/ohm-rustfmt/pull/13)
-- [rustfmt #14](https://github.com/astral-sh/ohm-rustfmt/pull/14)
-- [rustfmt #27](https://github.com/astral-sh/ohm-rustfmt/pull/27)
-- [rustfmt #28](https://github.com/astral-sh/ohm-rustfmt/pull/28)
-- [rustfmt #29](https://github.com/astral-sh/ohm-rustfmt/pull/29)
-- [rustfmt #30](https://github.com/astral-sh/ohm-rustfmt/pull/30)
-- [rustfmt #31](https://github.com/astral-sh/ohm-rustfmt/pull/31)
-- [rustfmt #32](https://github.com/astral-sh/ohm-rustfmt/pull/32)
-- [rustfmt #33](https://github.com/astral-sh/ohm-rustfmt/pull/33)
-- [rustfmt #34](https://github.com/astral-sh/ohm-rustfmt/pull/34)
+- [rustfmt #121](https://github.com/astral-experiments/ohm-rustfmt/pull/121)
+- [rustfmt #123](https://github.com/astral-experiments/ohm-rustfmt/pull/123)
+- [rustfmt #124](https://github.com/astral-experiments/ohm-rustfmt/pull/124)
+- [rustfmt #125](https://github.com/astral-experiments/ohm-rustfmt/pull/125)
+- [rustfmt #126](https://github.com/astral-experiments/ohm-rustfmt/pull/126)
+- [rustfmt #134](https://github.com/astral-experiments/ohm-rustfmt/pull/134)
+- [rustfmt #133](https://github.com/astral-experiments/ohm-rustfmt/pull/133)
 
 ## Rust compiler
+
+Ohm builds rustc on the development channel to enable experimental options, while retaining stable
+Rust's type checking and borrow checking defaults.
 
 ### 18. Run the compiler frontend in parallel
 
@@ -613,10 +579,10 @@ uv, and Codex. Their combined time fell from 1,032 to 720 seconds, about 30%.
 
 See:
 
-- [Cargo #90](https://github.com/astral-sh/ohm-cargo/pull/90)
-- [Cargo #251](https://github.com/astral-sh/ohm-cargo/pull/251)
-- [Cargo #48](https://github.com/astral-sh/ohm-cargo/pull/48)
-- [Rust #206](https://github.com/astral-sh/ohm-rust/pull/206)
+- [Cargo #742](https://github.com/astral-experiments/ohm-cargo/pull/742)
+- [Cargo #771](https://github.com/astral-experiments/ohm-cargo/pull/771)
+- [Rust #743](https://github.com/astral-experiments/ohm-rust/pull/743)
+- [Rust #771](https://github.com/astral-experiments/ohm-rust/pull/771)
 
 ### 19. Compile codegen units in batches
 
@@ -631,7 +597,7 @@ faster, but uv 0.9% slower. CPU use rose in all three, and ty's peak memory use 
 
 See:
 
-- [Rust #178](https://github.com/astral-sh/ohm-rust/pull/178)
+- [Rust #742](https://github.com/astral-experiments/ohm-rust/pull/742)
 
 ### 20. Reuse compiler work across incremental builds
 
@@ -652,6 +618,16 @@ code for units that cannot read an external assembly input, while recompiling un
 also recognizes supported assembly that reads no files, including some register-only instructions
 and literal Linux system calls. Changes to a private item's native export name invalidate the
 relevant cached metadata.
+
+On x86-64 Linux, LLVM can also reuse a verified object when source lines, caller locations, or
+supported symbol references change. It updates the applicable runtime and debug records together,
+and recompiles when the input, settings, or mapping cannot be verified. Cache misses and eviction
+add work, and retaining objects across branches uses disk space.
+
+Rustc tracks which fields, methods, and trait implementations each query reads, so unrelated edits
+can leave type and borrow checking reusable. It can restore parsed syntax for unchanged modules,
+validate completed checks across compatible dependency updates, and refresh library metadata after
+checking its inputs. Failed verification falls back to ordinary compilation.
 
 Ohm also reuses part of the metadata it has already encoded when its inputs have not changed. This
 includes source-written exported macros when their text and source locations match. Generated macros
@@ -684,19 +660,21 @@ time by 5.7% in separate comparisons.
 
 See:
 
-- [Rust #54](https://github.com/astral-sh/ohm-rust/pull/54)
-- [Rust #57](https://github.com/astral-sh/ohm-rust/pull/57)
-- [Rust #65](https://github.com/astral-sh/ohm-rust/pull/65)
-- [Rust #179](https://github.com/astral-sh/ohm-rust/pull/179)
-- [Rust #183](https://github.com/astral-sh/ohm-rust/pull/183)
-- [Rust #180](https://github.com/astral-sh/ohm-rust/pull/180)
-- [Rust #190](https://github.com/astral-sh/ohm-rust/pull/190)
-- [Rust #192](https://github.com/astral-sh/ohm-rust/pull/192)
-- [Rust #193](https://github.com/astral-sh/ohm-rust/pull/193)
-- [Rust #203](https://github.com/astral-sh/ohm-rust/pull/203)
-- [Rust #207](https://github.com/astral-sh/ohm-rust/pull/207)
-- [Rust #280](https://github.com/astral-experiments/ohm-rust/pull/280)
-- [Rust #300](https://github.com/astral-experiments/ohm-rust/pull/300)
+- [Rust #711](https://github.com/astral-experiments/ohm-rust/pull/711)
+- [Rust #713](https://github.com/astral-experiments/ohm-rust/pull/713)
+- [Rust #731](https://github.com/astral-experiments/ohm-rust/pull/731)
+- [Rust #742](https://github.com/astral-experiments/ohm-rust/pull/742)
+- [Rust #743](https://github.com/astral-experiments/ohm-rust/pull/743)
+- [Rust #736](https://github.com/astral-experiments/ohm-rust/pull/736)
+- [Rust #739](https://github.com/astral-experiments/ohm-rust/pull/739)
+- [Rust #744](https://github.com/astral-experiments/ohm-rust/pull/744)
+- [Rust #755](https://github.com/astral-experiments/ohm-rust/pull/755)
+- [Rust #757](https://github.com/astral-experiments/ohm-rust/pull/757)
+- [LLVM #80](https://github.com/astral-experiments/ohm-llvm/pull/80)
+- [LLVM #90](https://github.com/astral-experiments/ohm-llvm/pull/90)
+- [Rust #801](https://github.com/astral-experiments/ohm-rust/pull/801)
+- [Rust #803](https://github.com/astral-experiments/ohm-rust/pull/803)
+- [Rust #781](https://github.com/astral-experiments/ohm-rust/pull/781)
 
 ### 21. Reuse async code after it moves
 
@@ -712,13 +690,13 @@ For example, adding a comment above an unchanged async function shifts its line 
 those source locations separate from the layout of the function's saved state, so the line shift
 alone need not invalidate compiler work that depends only on that layout.
 
-In an earlier uv benchmark with full debug information, development commands that exercised Python
+In a uv benchmark with full debug information, development commands that exercised Python
 version files took a total of 140.81 seconds before this change and 123.25 seconds after it. A
 separate benchmark of uv's PyPI JSON parsing was essentially unchanged.
 
 See:
 
-- [Rust #132](https://github.com/astral-sh/ohm-rust/pull/132)
+- [Rust #719](https://github.com/astral-experiments/ohm-rust/pull/719)
 
 ### 22. Reduce repeated compiler work
 
@@ -760,6 +738,11 @@ Compiler workers allocate caches for trait bounds and function signatures on fir
 can also reuse the buffer that an earlier query used to record its dependencies. Keeping those
 buffers available saves allocations but can increase memory use.
 
+Rustc can lower eligible large literal tables as a single checked constant, and LLVM can share
+repeated function bodies or lower suitable string comparisons to a table lookup. With
+`CARGO_UNSTABLE_OHM_FOCUSED_TESTS=true`, an exact test filter can produce a runner for the selected
+test. This setting is opt-in.
+
 In an experiment, the simpler checks of type constraints reduced the time to check Ruff's
 `ty_python_semantic` crate by about 4%. In a separate experiment, the changes to code generation in
 development builds reduced `uv-resolver` compilation time by about 8–9%.
@@ -771,23 +754,22 @@ or 6.5%. Focused Ruff measurements of the query-cache change saved about 36 MiB 
 
 See:
 
-- [Rust #72](https://github.com/astral-sh/ohm-rust/pull/72)
-- [Rust #101](https://github.com/astral-sh/ohm-rust/pull/101)
-- [Rust #141](https://github.com/astral-sh/ohm-rust/pull/141)
-- [Rust #173](https://github.com/astral-sh/ohm-rust/pull/173)
-- [Rust #181](https://github.com/astral-sh/ohm-rust/pull/181)
-- [Rust #205](https://github.com/astral-sh/ohm-rust/pull/205)
-- [Rust #218](https://github.com/astral-sh/ohm-rust/pull/218)
-- [Rust #219](https://github.com/astral-sh/ohm-rust/pull/219)
-- [Rust #222](https://github.com/astral-sh/ohm-rust/pull/222)
-- [Rust #226](https://github.com/astral-sh/ohm-rust/pull/226)
-- [Rust #227](https://github.com/astral-sh/ohm-rust/pull/227)
-- [Rust #230](https://github.com/astral-sh/ohm-rust/pull/230)
-- [Rust #231](https://github.com/astral-sh/ohm-rust/pull/231)
-- [Rust #250](https://github.com/astral-sh/ohm-rust/pull/250)
-- [Rust #251](https://github.com/astral-sh/ohm-rust/pull/251)
-- [Rust #296](https://github.com/astral-experiments/ohm-rust/pull/296)
-- [Rust #306](https://github.com/astral-experiments/ohm-rust/pull/306)
+- [Rust #716](https://github.com/astral-experiments/ohm-rust/pull/716)
+- [Rust #748](https://github.com/astral-experiments/ohm-rust/pull/748)
+- [Rust #729](https://github.com/astral-experiments/ohm-rust/pull/729)
+- [Rust #833](https://github.com/astral-experiments/ohm-rust/pull/833)
+- [Rust #736](https://github.com/astral-experiments/ohm-rust/pull/736)
+- [Rust #750](https://github.com/astral-experiments/ohm-rust/pull/750)
+- [Rust #741](https://github.com/astral-experiments/ohm-rust/pull/741)
+- [Rust #745](https://github.com/astral-experiments/ohm-rust/pull/745)
+- [Rust #768](https://github.com/astral-experiments/ohm-rust/pull/768)
+- [Rust #749](https://github.com/astral-experiments/ohm-rust/pull/749)
+- [Rust #735](https://github.com/astral-experiments/ohm-rust/pull/735)
+- [Rust #758](https://github.com/astral-experiments/ohm-rust/pull/758)
+- [Rust #805](https://github.com/astral-experiments/ohm-rust/pull/805)
+- [Rust #730](https://github.com/astral-experiments/ohm-rust/pull/730)
+- [LLVM #89](https://github.com/astral-experiments/ohm-llvm/pull/89)
+- [LLVM #91](https://github.com/astral-experiments/ohm-llvm/pull/91)
 
 ### 23. Reduce allocator page-clearing work
 
@@ -796,7 +778,7 @@ See:
 Ohm disables transparent huge pages in rustc's mimalloc allocator by default. A Ruff edited-check
 profile found that clearing huge pages accounted for roughly 40% of sampled CPU time. Disabling them
 reduced the median check from 10.78 to 8.60 seconds across four trials. The `MIMALLOC_ALLOW_THP`
-environment override remains available. See [Rust #191](https://github.com/astral-sh/ohm-rust/pull/191).
+environment override remains available. See [Rust #726](https://github.com/astral-experiments/ohm-rust/pull/726).
 
 ### 24. Avoid generating async bodies for metadata
 
@@ -820,29 +802,41 @@ If the wait pauses execution, the future must keep `message` until it can print 
 Ohm determines how to store that state. It defers constructing the code that resumes the function or
 drops its saved values until a build needs it.
 
-In an earlier experiment on `codex-core`, the metadata shrank from 23.43 to 11.34 MB and average
+In an experiment on `codex-core`, the metadata shrank from 23.43 to 11.34 MB and average
 compilation time fell from 29.05 to 28.70 seconds.
 
 See:
 
-- [Rust #99](https://github.com/astral-sh/ohm-rust/pull/99)
+- [Rust #719](https://github.com/astral-experiments/ohm-rust/pull/719)
 
 ### 25. Reuse compiler work generated by derive macros
 
 **Status:** New optimization.
 
 Ohm can reuse type and borrow checking for methods generated by a derive when the derive moves but
-its inputs remain unchanged. It identifies the derive relative to a nearby source-written struct,
-enum, or union in the same file. Moving or deleting that anchor can still invalidate the work.
+its inputs remain unchanged. It identifies the derive relative to a nearby source-written definition
+in the same file. Moving or deleting that anchor can still invalidate the work.
 
 For example, adding a line above `#[derive(serde::Serialize)]` shifts the derive's source location.
 The macro still runs and can observe the new location, but Ohm can reuse checks of its unchanged
-generated methods. Ohm does not cache native derive or attribute macro expansions. Cargo's trust
-settings for sharing compiled macros across worktrees control a separate cache.
+generated methods. By default, Ohm does not cache native derive or attribute macro expansions.
+Cargo's trust settings for sharing compiled macros across worktrees control a separate cache.
+
+Set `RUSTC_OHM_PURE_MACROS` to a comma-separated list such as `ruff_macros::ViolationMetadata` to
+reuse eligible expansions of those named macros. The list is empty by default and trusts every
+source and version with those names. Untracked inputs, dynamic libraries, or side effects can make
+this opt-in silently reuse stale results.
+
+With Ohm defaults enabled, `CARGO_UNSTABLE_OHM_OPTIMIZE_MACRO_DEPS=true` builds eligible registry
+dependencies at optimization level 1 for host macros. A workspace macro must declare the matching
+dependency with its `proc-macro` feature active. Profile overrides take precedence. The setting is
+off by default, adds first-build work, and can store an extra copy of a dependency.
 
 See:
 
-- [Rust #278](https://github.com/astral-experiments/ohm-rust/pull/278)
+- [Rust #766](https://github.com/astral-experiments/ohm-rust/pull/766)
+- [Rust #827](https://github.com/astral-experiments/ohm-rust/pull/827)
+- [Cargo #813](https://github.com/astral-experiments/ohm-cargo/pull/813)
 
 ## Clippy
 
@@ -853,31 +847,25 @@ See:
 Ohm uses the compiler's incremental query system to cache the results of selected Clippy lint
 passes. After an edit, it can reuse results from unchanged modules instead of running those passes
 again. If Ohm cannot safely track all the inputs to a lint pass, that pass still scans the whole
-crate.
+crate. Automatic fixes and JSON diagnostics use the whole-crate traversal to preserve
+suggestion order. Cached documentation lints track included Markdown and macro source text.
+Maintaining the cache can add overhead on small crates.
 
 For example, suppose you edit a private helper in `parser.rs`. If the edit leaves `network.rs` and
 the inputs to its cached lint passes unchanged, Ohm can replay that module's warnings while checking
 the code affected by your edit.
 
-In an earlier Ruff experiment, we applied three edits and compared Clippy with and without this
-cache. Average Clippy time fell from 40.55 to 38.85 seconds, about 4.2%. In a separate benchmark
-that invoked Clippy's compiler driver directly on a small crate, the time increased from 52.99 to
-60.92 milliseconds.
-
 See:
 
-- [Clippy #48](https://github.com/astral-sh/ohm-rust-clippy/pull/48)
-- [Clippy #49](https://github.com/astral-sh/ohm-rust-clippy/pull/49)
+- [Clippy #135](https://github.com/astral-experiments/ohm-rust-clippy/pull/135)
 
 Ohm also skips expensive lint analysis when it can establish that no warning can result. For
-example, the change in [Clippy #38](https://github.com/astral-sh/ohm-rust-clippy/pull/38) skips the
-analysis for unnecessary clones in functions with no relevant calls. Earlier refinements to this
-analysis reduced the time to rerun Clippy after a Codex edit from 5.62 to 5.04 seconds, compared
-with a version that already skipped some unnecessary analysis.
+example, the change in [Clippy #136](https://github.com/astral-experiments/ohm-rust-clippy/pull/136) skips the
+analysis for unnecessary clones in functions with no relevant calls.
 
 See:
 
-- [Clippy #7](https://github.com/astral-sh/ohm-rust-clippy/pull/7)
+- [Clippy #136](https://github.com/astral-experiments/ohm-rust-clippy/pull/136)
 
 ### 27. Preserve dependency reuse during Clippy
 
@@ -886,18 +874,19 @@ See:
 Clippy runs workspace crates through its compiler wrapper, while ordinary dependencies still use
 rustc. Ohm lets dependencies reuse compatible check and build results while running Clippy on the
 workspace crates. It also caches compiler capability checks when switching between rustc and Clippy.
+Cargo retains a verified resolution for each wrapper and avoids repeatedly hashing an unchanged
+Clippy driver. Clippy tracks private definitions and re-exports used by configured lints.
 
 For example, after checking a workspace, running Clippy can reuse unchanged registry dependencies
 instead of checking them again. Workspace crates still run through Clippy, including after an edit
 that introduces a lint.
 
-In one Codex session replay, using a Cargo build with this reuse reduced Clippy time from 124.56 to
-56.99 seconds and total session time from 322.72 to 250.58 seconds.
-
 See:
 
-- [Cargo #156](https://github.com/astral-sh/ohm-cargo/pull/156)
-- [Cargo #168](https://github.com/astral-sh/ohm-cargo/pull/168)
+- [Cargo #754](https://github.com/astral-experiments/ohm-cargo/pull/754)
+- [Cargo #791](https://github.com/astral-experiments/ohm-cargo/pull/791)
+- [Cargo #814](https://github.com/astral-experiments/ohm-cargo/pull/814)
+- [Clippy #138](https://github.com/astral-experiments/ohm-rust-clippy/pull/138)
 
 ## Documentation tests
 
@@ -910,13 +899,20 @@ and their compiled object files. It still runs every selected example and repeat
 pick up changes to native archives. An edit to an example or its included Markdown invalidates the
 cache.
 
-Libraries with `compile_fail` examples, custom rustdoc flags, or unsupported test arguments use
-ordinary rustdoc. Pass `-Zohm-cached-doctests=no` to run eligible examples through rustdoc as well.
+Cargo's default `audited` macro trust policy reruns rustdoc when an example can use an unaudited
+procedural macro. Set `CARGO_UNSTABLE_OHM_PROC_MACRO_TRUST=all` only when you trust the macros
+and helpers to track every input. Otherwise, an untracked change can leave a stale result. This
+opt-in permits eligible workspace macros, but workspace build scripts and locally patched helpers
+still require rustdoc. `-Zohm-proc-macro-trust=audited` restores the default for one command.
 
-In a Ruff benchmark, the median warm `cargo test --doc` took 13.56 seconds with stock Rust and
-1.64 seconds with Ohm.
+Libraries with `compile_fail` examples, custom rustdoc flags, unsupported test arguments, custom
+rustdoc, or a target runner use ordinary rustdoc. Pass `-Zohm-cached-doctests=no` to run eligible
+examples through rustdoc as well.
+
+In the Ruff benchmark with macro trust set to `all`, the median warm `cargo test --doc` took
+16.31 seconds with stock Rust and 1.90 seconds with Ohm.
 
 See:
 
-- [Cargo #429](https://github.com/astral-experiments/ohm-cargo/pull/429)
+- [Cargo #784](https://github.com/astral-experiments/ohm-cargo/pull/784)
 - [Ohm #254](https://github.com/astral-experiments/ohm/pull/254)
