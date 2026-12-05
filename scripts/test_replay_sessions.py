@@ -395,6 +395,56 @@ class ToolchainIsolationTests(ReplayTestCase):
             ["just", "test", "-p", "codex-tui"],
         )
 
+    def test_formatter_overrides_must_come_from_the_scenario(self) -> None:
+        runner = self.runner()
+        inherited = {"RUSTFMT": "other-rustfmt", "RUSTFMT_WRAPPER": "other-wrapper"}
+        explicit = {"RUSTFMT": "session-rustfmt", "RUSTFMT_WRAPPER": "session-wrapper"}
+        with mock.patch.dict(os.environ, inherited):
+            for overrides in ({}, explicit):
+                scenario = self.scenario(environment=overrides)
+                for label, selector in runner.toolchains:
+                    environment = runner.environment(scenario, label, selector, 0)
+                    for key in inherited:
+                        self.assertEqual(environment.get(key), overrides.get(key))
+
+    def test_compiler_overrides_must_come_from_the_scenario(self) -> None:
+        scenario = self.scenario(environment={"RUSTC_WRAPPER": "scenario-wrapper"})
+        runner = self.runner()
+        inherited = {
+            "RUSTC": "other-rustc",
+            "RUSTDOC": "other-rustdoc",
+            "RUSTC_WRAPPER": "other-wrapper",
+            "RUSTC_WORKSPACE_WRAPPER": "other-workspace-wrapper",
+            "CARGO_BUILD_RUSTC": "other-rustc",
+            "CARGO_BUILD_RUSTDOC": "other-rustdoc",
+            "CARGO_BUILD_RUSTC_WRAPPER": "other-wrapper",
+            "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER": "other-workspace-wrapper",
+        }
+        with mock.patch.dict(os.environ, inherited):
+            for label, selector in runner.toolchains:
+                environment = runner.environment(scenario, label, selector, 0)
+                self.assertEqual(environment["RUSTC_WRAPPER"], "scenario-wrapper")
+                self.assertEqual(
+                    inherited.keys() & environment.keys(), {"RUSTC_WRAPPER"}
+                )
+
+    def test_cargo_flags_and_profiles_must_come_from_the_scenario(self) -> None:
+        runner = self.runner()
+        inherited = {
+            "CARGO_BUILD_RUSTFLAGS": "-Cdebug-assertions=no",
+            "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS": "-Cdebug-assertions=no",
+            "CARGO_PROFILE_TEST_DEBUG_ASSERTIONS": "false",
+        }
+        linker = "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER"
+        with mock.patch.dict(os.environ, {**inherited, linker: "cc"}):
+            for overrides in ({}, inherited):
+                scenario = self.scenario(environment=overrides)
+                for label, selector in runner.toolchains:
+                    environment = runner.environment(scenario, label, selector, 0)
+                    for key in inherited:
+                        self.assertEqual(environment.get(key), overrides.get(key))
+                    self.assertEqual(environment[linker], "cc")
+
     def test_stock_and_ohm_have_private_targets_and_trust_settings(self) -> None:
         scenario = self.scenario(environment={"CARGO_PROFILE_DEV_OPT_LEVEL": "1"})
         runner = self.runner("--jobs", "4")
@@ -1352,6 +1402,7 @@ class SetupPatchTests(ReplayTestCase):
         runner = self.runner("--repetitions", "2")
         clock = 0.0
         phases = []
+        expected_mode = f"{(self.source / 'README.md').stat().st_mode:06o}"
         apply_patch = runner.apply_patch
 
         def prepare(*args: object) -> float:
@@ -1400,11 +1451,11 @@ class SetupPatchTests(ReplayTestCase):
                 {
                     "before": {
                         "sha256": hashlib.sha256(self.before).hexdigest(),
-                        "mode": "100644",
+                        "mode": expected_mode,
                     },
                     "after": {
                         "sha256": hashlib.sha256(self.after).hexdigest(),
-                        "mode": "100644",
+                        "mode": expected_mode,
                     },
                 },
             )
@@ -1932,6 +1983,33 @@ class CommandResultTests(ReplayTestCase):
                             scenario, worktree, step, "stock", "1.97.1", 0, 1
                         )
 
+    def test_ignored_libtest_cases_do_not_count_as_started(self) -> None:
+        runner = self.runner()
+        scenario = self.scenario()
+        worktree = self.directory / "worktree"
+        worktree.mkdir()
+        step = {"program": "cargo", "args": ["test"]}
+        ignored = (
+            "running 1 test\ntest one ... ignored\n"
+            "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out\n"
+        )
+        mixed = (
+            "running 3 tests\n.ii\n"
+            "test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 5 filtered out\n"
+        )
+        with mock.patch.object(replay.subprocess, "run") as command:
+            command.return_value = subprocess.CompletedProcess([], 0, stdout=ignored)
+            with self.assertRaisesRegex(replay.BenchmarkError, "zero tests"):
+                runner.run_command(scenario, worktree, step, "stock", "1.100.0", 0, 1)
+
+            command.return_value = subprocess.CompletedProcess(
+                [], 0, stdout=ignored + mixed
+            )
+            sample = runner.run_command(
+                scenario, worktree, step, "stock", "1.100.0", 0, 2
+            )
+            self.assertEqual(sample["tests_started"], 1)
+
     def test_non_test_commands_need_not_select_tests(self) -> None:
         runner = self.runner()
         scenario = self.scenario()
@@ -1995,6 +2073,37 @@ class CommandResultTests(ReplayTestCase):
             ["skipped-dependency"],
         )
 
+    def test_compiler_accounting_ignores_env_and_program_arguments(self) -> None:
+        output = (
+            "     Running `RUSTC=/bin/rustc /target/build-script-build`\n"
+            "     Running `/target/tests rustc`\n"
+            "     Running `/target/app '/tool chain/clippy-driver' --crate-name fake`\n"
+            "     Running `RUSTC=/bin/rustc '/tool chain/clippy-driver' /bin/rustc --crate-name real`\n"
+        )
+        self.assertEqual(
+            replay.compiler_invocations(output),
+            [{"compiler": "clippy-driver", "crate": "real"}],
+        )
+
+    def test_compiler_accounting_handles_an_unquoted_executable_path(self) -> None:
+        compiler = self.directory / "tool chain" / "rustc"
+        compiler.parent.mkdir()
+        compiler.touch()
+        self.assertEqual(
+            replay.compiler_invocations(f"     Running `{compiler} --crate-name real`"),
+            [{"compiler": "rustc", "crate": "real"}],
+        )
+
+    def test_compiler_accounting_skips_configured_wrappers(self) -> None:
+        invocations = replay.compiler_invocations(
+            "     Running `/tool cache/cache '/tool chain/wrapper' /bin/rustc --crate-name real`",
+            {
+                "RUSTC_WRAPPER": "/tool cache/cache",
+                "CARGO_BUILD_RUSTC_WORKSPACE_WRAPPER": "/tool chain/wrapper",
+            },
+        )
+        self.assertEqual(invocations, [{"compiler": "rustc", "crate": "real"}])
+
     def test_compiler_accounting_distinguishes_repeated_package_statuses(self) -> None:
         invocations = replay.compiler_invocations(
             "     Running `/toolchain/bin/rustc.exe --crate-name shared_package`\n"
@@ -2004,6 +2113,22 @@ class CommandResultTests(ReplayTestCase):
                 ["shared-package", "shared-package"], invocations
             ),
             ["shared-package"],
+        )
+
+    def test_compiler_accounting_handles_multiline_package_descriptions(self) -> None:
+        output = (
+            "     Running `CARGO_PKG_DESCRIPTION='See `the docs`\n"
+            "and the examples' /bin/rustc --crate-name first`\n"
+            "     Running `/target/tests first`\n"
+            "     Running `CARGO_PKG_DESCRIPTION='Two\n"
+            "lines' /bin/clippy-driver /bin/rustc --crate-name second`\n"
+        )
+        self.assertEqual(
+            replay.compiler_invocations(output),
+            [
+                {"compiler": "rustc", "crate": "first"},
+                {"compiler": "clippy-driver", "crate": "second"},
+            ],
         )
 
     def test_malformed_verbose_commands_fail_accounting_closed(self) -> None:

@@ -2,6 +2,8 @@
 set -eu
 
 embedded_version=
+embedded_rustfmt_revision=
+embedded_minimum_glibc=
 embedded_wild_version=
 embedded_archive_sha256_aarch64_apple_darwin=
 embedded_archive_sha256_x86_64_unknown_linux_gnu=
@@ -27,6 +29,9 @@ usage() {
         '' \
         'Install the embedded, checksum-pinned Ohm toolchain for this platform.' \
         'Set OHM_INSTALL_DIR to override its installation directory.'
+    if [ -n "$embedded_minimum_glibc" ]; then
+        printf 'On Linux, this release requires glibc %s or newer.\n' "$embedded_minimum_glibc"
+    fi
 }
 
 cleanup() {
@@ -123,6 +128,16 @@ case "$(uname -s)" in
         if command -v ldd >/dev/null 2>&1 && ldd --version 2>&1 | grep -qi musl; then
             fail 'musl-based Linux distributions are not currently supported'
         fi
+        # If getconf is unavailable or unrecognized, let the installed binaries decide.
+        if [ -n "$embedded_minimum_glibc" ] && libc=$(getconf GNU_LIBC_VERSION 2>/dev/null); then
+            printf '%s\n' "$libc" | awk -v required="$embedded_minimum_glibc" '
+                /^glibc [0-9]+\.[0-9]+(\.[0-9]+)*$/ {
+                    split($2, host, ".")
+                    split(required, need, ".")
+                    if (host[1] < need[1] || (host[1] == need[1] && host[2] < need[2])) exit 1
+                }
+            ' || fail "$embedded_version requires glibc $embedded_minimum_glibc or newer (found $libc)"
+        fi
         embedded_archive_sha256=$embedded_archive_sha256_x86_64_unknown_linux_gnu
         ;;
     *) fail 'only macOS and Linux are currently supported' ;;
@@ -148,8 +163,10 @@ case "$download_url" in
     *) fail 'OHM_DOWNLOAD_URL must use an HTTPS URL or an absolute file URL' ;;
 esac
 
-temporary_directory=$(mktemp -d "${TMPDIR:-/tmp}/ohm-installer.XXXXXXXX") ||
-    fail 'could not create a temporary directory'
+# Keep the archive and alias backup reachable if TMPDIR traverses the old rustup link.
+temporary_directory=$(
+    CDPATH='' cd -P "${TMPDIR:-/tmp}" && mktemp -d "$PWD/ohm-installer.XXXXXXXX"
+) || fail 'could not create a temporary directory'
 
 archive_name=$version-$host_target.tar.gz
 archive_path=$temporary_directory/$archive_name
@@ -253,28 +270,63 @@ awk '
 ' "$temporary_directory/member-details" ||
     fail 'the archive contains symbolic links, hard links, or unsupported member types'
 
+# Linux rustup puts the selected toolchain's libraries first. Two Ohm
+# revisions can ship incompatible compiler drivers with the same filename.
+probe_tool() (
+    if [ "$host_target" = x86_64-unknown-linux-gnu ]; then
+        # A relative entry also works when the prefix contains a path separator.
+        CDPATH='' cd -P "${1%/bin/*}" || exit 1
+        export LD_LIBRARY_PATH="./lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    fi
+    exec "$@"
+)
+
 verify_installation() {
     installation_directory=$1
+    # Let cargo-fmt check the rustfmt beside it, including in the staging directory.
+    unset RUSTFMT
     for executable in rustc rustdoc cargo cargo-clippy clippy-driver rustfmt cargo-fmt; do
         executable_path=$installation_directory/bin/$executable
         [ -f "$executable_path" ] && [ -x "$executable_path" ] ||
             fail "installed tool is missing or not executable: $executable"
 
-        if [ "$executable" = rustc ]; then
-            compiler_version=$("$executable_path" --version) ||
-                fail 'the installed Rust compiler did not start successfully'
-            case "$compiler_version" in
-                "rustc $upstream_version "*|"rustc $upstream_version-"*) ;;
-                *) fail 'the installed Rust compiler has an unexpected upstream version' ;;
-            esac
-            case "$compiler_version" in
-                *"($version)"*) ;;
-                *) fail 'the installed Rust compiler has an unexpected Ohm release version' ;;
-            esac
-        else
-            "$executable_path" --version >/dev/null 2>&1 ||
-                fail "installed tool did not start successfully: $executable"
-        fi
+        tool_version=$(probe_tool "$executable_path" --version) ||
+            fail "installed tool did not start successfully: $executable"
+        case "$executable" in
+            rustc|rustdoc|cargo)
+                case "$tool_version" in
+                    "$executable $upstream_version "*|"$executable $upstream_version-"*) ;;
+                    *) fail "the installed $executable has an unexpected upstream version" ;;
+                esac
+                case "$tool_version" in
+                    *"($version)"*) ;;
+                    *) fail "the installed $executable has an unexpected Ohm release version" ;;
+                esac
+                if [ "$executable" = rustc ]; then
+                    rustc_version=$tool_version
+                fi
+                ;;
+            rustfmt|cargo-fmt)
+                # cargo-fmt reports the version of the formatter it will run.
+                case "$tool_version" in
+                    "rustfmt "*" ($embedded_rustfmt_revision "*) ;;
+                    *) fail "the installed $executable does not use rustfmt revision $embedded_rustfmt_revision" ;;
+                esac
+                ;;
+            cargo-clippy)
+                clippy_version=$tool_version
+                ;;
+            clippy-driver)
+                # The launcher selects its sibling driver. A matched pair can
+                # still run a different rustc that rejects Ohm's compiler flags.
+                [ "$tool_version" = "$clippy_version" ] ||
+                    fail 'cargo-clippy and clippy-driver report different versions'
+                compiler_version=$(probe_tool "$executable_path" --rustc --version) ||
+                    fail 'could not check the compiler used by clippy-driver'
+                [ "$compiler_version" = "$rustc_version" ] ||
+                    fail 'clippy-driver and rustc report different compiler versions'
+                ;;
+        esac
     done
     if [ "$host_target" = x86_64-unknown-linux-gnu ] && [ -n "$embedded_wild_version" ]; then
         wild_path=$installation_directory/lib/rustlib/$host_target/bin/wild-ld/ld.bfd
@@ -298,6 +350,21 @@ if [ -e "$installation_prefix" ] || [ -L "$installation_prefix" ]; then
     [ "$installed_version" = "$version" ] ||
         fail 'the installation prefix contains a different Ohm version'
     verify_installation "$installation_prefix"
+    # Reinstalling rust-std can leave all the version banners intact. Check that
+    # rustc can load std and libtest without requiring a native linker.
+    probe_tool "$installation_prefix/bin/rustc" --sysroot "$installation_prefix" --test \
+        --emit=metadata -o "$temporary_directory/probe.rmeta" - </dev/null ||
+        fail 'could not load the installed host standard library'
+
+    # Rustup cannot add targets to a linked toolchain. If the release bundles
+    # WebAssembly, check the target libraries and linker together.
+    wasm_target=wasm32-unknown-unknown
+    if grep -Fxq "$archive_root/rust-std-$wasm_target/manifest.in" "$temporary_directory/members"; then
+        printf 'fn main() {}\n' | probe_tool "$installation_prefix/bin/rustc" --sysroot "$installation_prefix" \
+            --target "$wasm_target" -C "linker=$installation_prefix/lib/rustlib/$host_target/bin/rust-lld" \
+            -o "$temporary_directory/probe.wasm" - ||
+            fail "could not link for the installed $wasm_target target"
+    fi
 else
     prefix_parent=${installation_prefix%/*}
     [ -n "$prefix_parent" ] && [ "$prefix_parent" != / ] ||
@@ -340,6 +407,12 @@ else
     rmdir "$staging_directory" || fail 'could not remove the empty installation staging directory'
     staging_directory=
 fi
+
+# Pin both rustup names to the installed directory even if a parent symlink moves.
+# The trailing slash preserves final newlines through command substitution.
+physical_prefix=$(CDPATH='' cd -P "$installation_prefix" && printf '%s/' "$PWD") ||
+    fail 'could not resolve the installed toolchain directory'
+installation_prefix=${physical_prefix%/}
 
 rustup_home=${RUSTUP_HOME:-"$HOME/.rustup"}
 toolchains_directory=$rustup_home/toolchains

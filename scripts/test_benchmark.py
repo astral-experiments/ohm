@@ -690,6 +690,8 @@ class FeatureWorkflowTests(unittest.TestCase):
         (self.study.output / "logs").mkdir(parents=True)
         ambient = {
             "CARGO_BUILD_BUILD_DIR": str(self.directory / "unowned-cache"),
+            "RUSTC": "/unowned/rustc",
+            "CARGO_BUILD_RUSTC": "/unowned/cargo-rustc",
             "RUSTFMT": "/unowned/ohm-rustfmt",
             "RUSTFMT_WRAPPER": "/unowned/formatter-wrapper",
         }
@@ -719,6 +721,9 @@ class FeatureWorkflowTests(unittest.TestCase):
 
                 environment = command.call_args.kwargs["env"]
                 self.assertNotIn("CARGO_BUILD_BUILD_DIR", environment)
+                self.assertFalse(
+                    {"RUSTC", "CARGO_BUILD_RUSTC"}.intersection(environment)
+                )
                 if workflow == "fmt":
                     self.assertNotIn("RUSTFMT", environment)
                     self.assertNotIn("RUSTFMT_WRAPPER", environment)
@@ -1318,12 +1323,17 @@ class OutputValidationTests(unittest.TestCase):
                     output, expected_crate=None, selected_test=selected
                 )
 
-    def test_rejects_zero_missing_and_prefix_matched_tests(self) -> None:
+    def test_rejects_zero_ignored_missing_and_prefix_matched_tests(self) -> None:
         selected = "audio_preparation::tests::selected_test"
         for output in (
             "running 0 tests\n",
+            (
+                f"running 1 test\ntest {selected} ... ignored, needs setup\n"
+                "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out\n"
+            ),
             "running 1 test\ntest another_test ... ok\n",
             f"running 1 test\ntest {selected}_variant ... ok\n",
+            f"Starting 1 test across 1 binary\nPASS [0.001s] codex-core other::{selected}\n",
         ):
             with self.subTest(output=output):
                 with self.assertRaises(benchmark.BenchmarkError):
@@ -1689,6 +1699,18 @@ class RepositoryCloneTests(unittest.TestCase):
 
 
 class CommandLineTests(unittest.TestCase):
+    def test_codex_recipe_selects_the_exact_library_test(self) -> None:
+        study = object.__new__(benchmark.Study)
+        command = study.command(benchmark.WORKLOADS["codex-core"], "test", "ohm")
+        self.assertEqual(command[:2], ["just", "test"])
+        self.assertEqual(
+            command[-2:],
+            [
+                "-E",
+                "test(=audio_preparation::tests::preparation_canonicalizes_data_urls_and_rejects_remote_urls)",
+            ],
+        )
+
     def test_uv_test_workflow_runs_a_real_integration_test(self) -> None:
         study = object.__new__(benchmark.Study)
         workload = benchmark.WORKLOADS["uv"]

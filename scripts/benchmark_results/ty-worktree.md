@@ -1,12 +1,12 @@
 # ty session and worktree startup
 
-We measured stock Rust 1.100.0 and published Ohm 1.100.0-4 on Linux. The session replays a fix to ty’s override diagnostics. Worktree startup covers creation and the first test run after the parent has built that test. [Replayed change](https://github.com/astral-sh/ruff/pull/29327)
+We measured stock Rust 1.100.0 and published Ohm 1.100.0-15 on Linux. The session replays a fix to ty’s override diagnostics. Worktree startup covers creation and the first test run after the parent has built that test. [Replayed change](https://github.com/astral-sh/ruff/pull/29327)
 
-| Workload                 | Rust 1.100.0 | Ohm 1.100.0-4 | Time saved |
-| ------------------------ | ------------ | ------------- | ---------- |
-| ty session               | 306.21 s     | 169.57 s      | 44.62%     |
-| Worktree startup (ext4)  | 100.27 s     | 55.65 s       | 44.50%     |
-| Worktree startup (Btrfs) | 119.86 s     | 60.60 s       | 49.44%     |
+| Workload                 | Rust 1.100.0 | Ohm 1.100.0-15 | Time saved |
+| ------------------------ | ------------ | -------------- | ---------- |
+| ty session               | 285.87 s     | 143.66 s       | 49.75%     |
+| Worktree startup (ext4)  | 96.90 s      | 46.99 s        | 51.51%     |
+| Worktree startup (Btrfs) | 106.20 s     | 50.69 s        | 52.27%     |
 
 The session result is the mean of four replays; startup results are medians of three runs per configuration. Ohm uses a shared build directory and both trust opt-ins. Btrfs runs on a loopback filesystem backed by ext4.
 
@@ -16,19 +16,19 @@ The replay adds a failing Markdown test, expands it, applies the Rust fix, runs 
 
 | Command                                  | Rust    | Ohm     | Time saved | Compiler launches (Rust / Ohm) |
 | ---------------------------------------- | ------- | ------- | ---------- | ------------------------------ |
-| Build unchanged baseline CLI             | 0.54 s  | 0.48 s  | 10.84%     | 0 / 0                          |
-| Verify original diagnostics and save CLI | 0.36 s  | 0.29 s  | 17.62%     | 0 / 0                          |
-| First failing focused mdtest             | 89.61 s | 59.69 s | 33.39%     | 116 / 116                      |
-| Repeat after Markdown-only edit          | 1.54 s  | 1.46 s  | 5.45%      | 0 / 0                          |
-| Focused mdtest after Rust fix            | 27.24 s | 15.31 s | 43.82%     | 3 / 3                          |
-| Full semantic package tests              | 84.54 s | 47.10 s | 44.29%     | 2 / 2                          |
-| Rebuild CLI with its original features   | 27.85 s | 15.88 s | 42.97%     | 6 / 6                          |
-| Compare 24 diagnostic results            | 2.45 s  | 2.27 s  | 7.41%      | 0 / 0                          |
-| Clippy with all targets and features     | 71.18 s | 25.92 s | 63.58%     | 209 / 41                       |
+| Build unchanged baseline CLI             | 0.46 s  | 0.53 s  | -14.32%    | 0 / 0                          |
+| Verify original diagnostics and save CLI | 0.39 s  | 0.28 s  | 27.38%     | 0 / 0                          |
+| First failing focused mdtest             | 80.23 s | 51.80 s | 35.43%     | 116 / 117                      |
+| Repeat after Markdown-only edit          | 1.42 s  | 1.43 s  | -0.65%     | 0 / 0                          |
+| Focused mdtest after Rust fix            | 24.49 s | 11.44 s | 53.28%     | 3 / 3                          |
+| Full semantic package tests              | 78.48 s | 40.93 s | 47.85%     | 2 / 2                          |
+| Rebuild CLI with its original features   | 26.72 s | 12.99 s | 51.37%     | 6 / 6                          |
+| Compare 24 diagnostic results            | 2.36 s  | 2.25 s  | 4.57%      | 0 / 0                          |
+| Clippy with all targets and features     | 69.20 s | 20.23 s | 70.77%     | 209 / 41                       |
 
 Command timings are medians. Each compiler count records a driver launch; the amount of work per launch can differ. We compute each complete session total before taking its mean.
 
-Session ranges are 299.58–313.70 s for Rust and 160.59–178.30 s for Ohm. Initial CLI build medians are 119.78 s and 93.47 s.
+Session ranges are 268.99–308.49 s for Rust and 138.50–148.92 s for Ohm. Initial CLI build medians are 113.04 s and 82.71 s.
 
 ## Worktree startup
 
@@ -36,21 +36,21 @@ We build the focused `liskov.md` test in a parent checkout, then time worktree c
 
 ### ext4
 
-| Configuration                      | Creation | First validation | Total    | Total range    | Compiler launches | Untimed parent preparation |
-| ---------------------------------- | -------- | ---------------- | -------- | -------------- | ----------------- | -------------------------- |
-| Rust                               | 1.82 s   | 98.44 s          | 100.27 s | 95.34–106.73 s | 304               | 101.18 s                   |
-| Ohm + shared build                 | 1.92 s   | 56.27 s          | 58.06 s  | 56.79–58.78 s  | 80                | 73.53 s                    |
-| Ohm + shared build + trust opt-ins | 1.97 s   | 53.68 s          | 55.65 s  | 54.97–57.11 s  | 36                | 72.97 s                    |
+| Configuration                      | Creation | First validation | Total   | Total range    | Compiler launches | Untimed parent preparation |
+| ---------------------------------- | -------- | ---------------- | ------- | -------------- | ----------------- | -------------------------- |
+| Rust                               | 1.64 s   | 95.30 s          | 96.90 s | 92.94–101.18 s | 304               | 96.88 s                    |
+| Ohm + shared build                 | 1.69 s   | 47.98 s          | 49.66 s | 48.53–50.39 s  | 80                | 59.98 s                    |
+| Ohm + shared build + trust opt-ins | 1.86 s   | 45.16 s          | 46.99 s | 45.68–47.97 s  | 36                | 60.41 s                    |
 
 ### Btrfs loopback
 
-| Configuration                      | Creation | First validation | Total    | Total range     | Compiler launches | Untimed parent preparation |
-| ---------------------------------- | -------- | ---------------- | -------- | --------------- | ----------------- | -------------------------- |
-| Rust                               | 2.21 s   | 117.79 s         | 119.86 s | 114.95–124.79 s | 304               | 113.41 s                   |
-| Ohm + shared build                 | 2.11 s   | 56.93 s          | 59.12 s  | 55.81–62.04 s   | 80                | 74.24 s                    |
-| Ohm + shared build + trust opt-ins | 4.80 s   | 55.80 s          | 60.60 s  | 58.51–67.93 s   | 15                | 75.00 s                    |
+| Configuration                      | Creation | First validation | Total    | Total range    | Compiler launches | Untimed parent preparation |
+| ---------------------------------- | -------- | ---------------- | -------- | -------------- | ----------------- | -------------------------- |
+| Rust                               | 1.96 s   | 104.24 s         | 106.20 s | 96.58–111.89 s | 304               | 104.03 s                   |
+| Ohm + shared build                 | 2.04 s   | 49.53 s          | 51.37 s  | 51.26–57.56 s  | 80                | 61.32 s                    |
+| Ohm + shared build + trust opt-ins | 4.80 s   | 46.12 s          | 50.69 s  | 50.00–55.75 s  | 15                | 61.48 s                    |
 
-The trusted Btrfs runs seed 4382 files, including 4344 reflinked files. Each filesystem has its own stock comparison.
+The trusted Btrfs runs seed 5114 files, including 5076 reflinked files. Each filesystem has its own stock comparison.
 
 After timing, we change only each child’s Markdown regression and run its original test executable directly. All 18 children fail with the changed test data and pass after restoration. The parent sources and executable hashes remain unchanged.
 

@@ -56,9 +56,30 @@ for binary in rustc rustdoc cargo cargo-clippy clippy-driver rustfmt cargo-fmt; 
       > "$prefix/bin/$binary"
   elif [ "$binary" = rustdoc ] && [ "${OHM_TEST_RUSTDOC:-present}" = broken ]; then
     printf '#!/bin/sh\nexit 1\n' > "$prefix/bin/$binary"
+  elif [ "$binary" = cargo-clippy ] || [ "$binary" = clippy-driver ]; then
+    cat > "$prefix/bin/$binary" <<'CLIPPY'
+#!/bin/sh
+if [ "$1" = --rustc ]; then
+  shift
+  exec "${0%/*}/rustc" "$@"
+fi
+echo 'clippy 0.1.97 (ohm installer fixture)'
+CLIPPY
+  elif [ "$binary" = cargo-fmt ]; then
+    printf '%s\n' '#!/bin/sh' 'exec "${RUSTFMT-${0%/*}/rustfmt}" "$@"' > "$prefix/bin/$binary"
+  elif [ "$binary" = cargo ] || [ "$binary" = rustdoc ]; then
+    printf '#!/bin/sh\nprintf "%s 1.97.1-dev (ohm installer fixture) (%s)\\n"\n' \
+      "$binary" "$OHM_TEST_VERSION" > "$prefix/bin/$binary"
   else
-    printf '#!/bin/sh\nprintf "%s 1.97.1\\n"\n' "$binary" \
+    printf '%s\n' '#!/bin/sh' 'echo "rustfmt 1.9.0-dev (0123456789 2026-01-01)"' \
       > "$prefix/bin/$binary"
+  fi
+  if [ "$binary" = rustc ] && [ -n "${OHM_TEST_PREVIOUS_LIB:-}" ]; then
+    mkdir -p "$prefix/lib"
+    cat >> "$prefix/bin/$binary" <<'RUSTC'
+test "${LD_LIBRARY_PATH%%:*}" -ef "${0%/bin/*}/lib" &&
+    test "${LD_LIBRARY_PATH#*:}" = "$OHM_TEST_PREVIOUS_LIB"
+RUSTC
   fi
   chmod +x "$prefix/bin/$binary"
 done
@@ -72,7 +93,8 @@ EOF
 chmod +x "$fixture_directory/$archive_root/install.sh"
 tar -czf "$release_directory/$archive_name" -C "$fixture_directory" "$archive_root"
 archive_checksum="$(shasum -a 256 "$release_directory/$archive_name" | awk '{ print $1 }')"
-mkdir -p "$fixture_directory/$linux_archive_root"
+mkdir -p "$fixture_directory/$linux_archive_root/rust-std-wasm32-unknown-unknown"
+: > "$fixture_directory/$linux_archive_root/rust-std-wasm32-unknown-unknown/manifest.in"
 cp "$fixture_directory/$archive_root/install.sh" "$fixture_directory/$linux_archive_root/install.sh"
 tar -czf "$release_directory/$linux_archive_name" -C "$fixture_directory" "$linux_archive_root"
 linux_archive_checksum="$(shasum -a 256 "$release_directory/$linux_archive_name" | awk '{ print $1 }')"
@@ -80,6 +102,8 @@ source_installer=$installer
 installer="$temporary_directory/release-installer.sh"
 sed \
   -e "s/^embedded_version=$/embedded_version=$version/" \
+  -e 's/^embedded_rustfmt_revision=$/embedded_rustfmt_revision=0123456789/' \
+  -e "s/^embedded_minimum_glibc=$/embedded_minimum_glibc=2.38/" \
   -e "s/^embedded_archive_sha256_aarch64_apple_darwin=$/embedded_archive_sha256_aarch64_apple_darwin=$archive_checksum/" \
   -e "s/^embedded_archive_sha256_x86_64_unknown_linux_gnu=$/embedded_archive_sha256_x86_64_unknown_linux_gnu=$linux_archive_checksum/" \
   "$source_installer" > "$installer"
@@ -116,6 +140,13 @@ case "${OHM_TEST_LIBC:-glibc}" in
   musl) printf '%s\n' 'musl libc (x86_64)' ;;
   *) echo "unsupported libc fixture: $OHM_TEST_LIBC" >&2; exit 1 ;;
 esac
+EOF
+
+cat > "$mock_directory/getconf" <<'EOF'
+#!/bin/sh
+[ "$1" = GNU_LIBC_VERSION ] || exit 1
+[ "${OHM_TEST_GLIBC:-}" != unknown ] || exit 1
+printf 'glibc %s\n' "${OHM_TEST_GLIBC:-2.39}"
 EOF
 
 cat > "$mock_directory/rustup" <<'EOF'
@@ -205,7 +236,7 @@ exec /bin/mkdir "$@"
 EOF
 
 chmod +x "$mock_directory/uname" "$mock_directory/sysctl" "$mock_directory/ldd" \
-  "$mock_directory/rustup" \
+  "$mock_directory/rustup" "$mock_directory/getconf" \
   "$mock_directory/curl" "$mock_directory/mkdir"
 
 run_case() {
@@ -232,6 +263,7 @@ run_case() {
     OHM_TEST_ARCHITECTURE="${OHM_TEST_ARCHITECTURE:-arm64}" \
     OHM_TEST_APPLE_SILICON="${OHM_TEST_APPLE_SILICON:-0}" \
     OHM_TEST_LIBC="${OHM_TEST_LIBC:-glibc}" \
+    OHM_TEST_GLIBC="${OHM_TEST_GLIBC:-2.39}" \
     OHM_TEST_CURL_FAILURE="${OHM_TEST_CURL_FAILURE:-}" \
     OHM_TEST_VERSION="${OHM_TEST_VERSION:-$version}" \
     OHM_TEST_RUSTC_BRAND="${OHM_TEST_RUSTC_BRAND:-$version}" \
@@ -374,7 +406,43 @@ assert_contains "$temporary_directory/cases/rosetta-apple-silicon/rustup.log" \
 
 OHM_TEST_SYSTEM=Linux
 OHM_TEST_ARCHITECTURE=x86_64
+OHM_TEST_GLIBC=2.35
+OHM_TEST_DOWNLOAD_URL=
+run_case old-linux-glibc failure
+unset OHM_TEST_DOWNLOAD_URL
+assert_no_links old-linux-glibc
+assert_contains "$temporary_directory/cases/old-linux-glibc/output.log" \
+  "requires glibc 2.38 or newer (found glibc 2.35)"
+test ! -s "$temporary_directory/cases/old-linux-glibc/curl.log"
+OHM_TEST_GLIBC=unknown
+run_case unknown-linux-glibc success
+OHM_TEST_GLIBC=2.38
 run_case linux-x86_64 success
+
+# rustup run supplies a library path for the previous toolchain. Check both
+# the staged version probes and the host and target probes on a reinstall.
+(
+  export OHM_TEST_PREVIOUS_LIB="$temporary_directory/previous/lib"
+  export LD_LIBRARY_PATH="$OHM_TEST_PREVIOUS_LIB"
+  export OHM_TEST_INSTALL_DIR="$temporary_directory/sdk:linux/toolchain"
+  run_case linux-under-rustup success
+  run_case linux-under-rustup success
+)
+
+# A broken bundled target can still pass the host and metadata checks.
+mixed="$temporary_directory/cases/mixed-wasm"
+mkdir -p "$mixed"
+cp -R "$temporary_directory/cases/linux-x86_64/toolchain" "$mixed/toolchain"
+cat >> "$mixed/toolchain/bin/rustc" <<'EOF'
+case "$*" in
+  *--emit=metadata*) ;;
+  *wasm32-unknown-unknown*) exit 1 ;;
+esac
+EOF
+run_case mixed-wasm failure
+assert_contains "$mixed/output.log" 'could not link for the installed wasm32-unknown-unknown target'
+assert_no_links mixed-wasm
+unset OHM_TEST_GLIBC
 unset OHM_TEST_SYSTEM OHM_TEST_ARCHITECTURE
 assert_contains "$temporary_directory/cases/linux-x86_64/rustup.log" \
   "toolchain link $version "
@@ -557,7 +625,9 @@ if [ ! -x "$temporary_directory/cases/trailing-slash-prefix/toolchain/bin/rustc"
   exit 1
 fi
 
-run_case local-install success
+# A configured formatter may only exist after the staged installation is activated.
+RUSTFMT="$temporary_directory/cases/local-install/toolchain/bin/rustfmt" \
+  run_case local-install success
 assert_contains "$temporary_directory/cases/local-install/output.log" \
   "ohm: copying $version for aarch64-apple-darwin"
 if [ ! -x "$temporary_directory/cases/local-install/toolchain/bin/rustdoc" ]; then
@@ -570,8 +640,78 @@ assert_contains "$temporary_directory/cases/local-install/rustup.log" \
 assert_contains "$temporary_directory/cases/local-install/rustup.log" 'toolchain link ohm '
 assert_not_contains "$temporary_directory/cases/local-install/curl.log" 'https://'
 
-run_case local-install success
+RUSTFMT=false run_case local-install success
 assert_no_links local-install
+
+# A component installed over the existing prefix can leave .ohm-version intact.
+for binary in cargo rustdoc; do
+  mixed="$temporary_directory/cases/mixed-$binary"
+  mkdir -p "$mixed"
+  cp -R "$temporary_directory/cases/local-install/toolchain" "$mixed/toolchain"
+  printf '#!/bin/sh\nprintf "%s 1.97.1-dev (ohm-1.97.1-1)\\n"\n' "$binary" \
+    > "$mixed/toolchain/bin/$binary"
+  run_case "mixed-$binary" failure
+  assert_contains "$mixed/output.log" "the installed $binary has an unexpected Ohm release version"
+  assert_no_links "mixed-$binary"
+done
+
+# Both Clippy components can start even if they come from a different toolchain.
+mixed="$temporary_directory/cases/mixed-clippy"
+mkdir -p "$mixed"
+cp -R "$temporary_directory/cases/local-install/toolchain" "$mixed/toolchain"
+cat > "$mixed/toolchain/bin/cargo-clippy" <<'EOF'
+#!/bin/sh
+if [ "$1" = --rustc ]; then
+  echo 'rustc 1.97.1 (upstream fixture)'
+else
+  echo 'clippy 0.1.97 (upstream fixture)'
+fi
+EOF
+run_case mixed-clippy failure
+assert_contains "$mixed/output.log" 'cargo-clippy and clippy-driver report different versions'
+assert_no_links mixed-clippy
+
+cp "$mixed/toolchain/bin/cargo-clippy" "$mixed/toolchain/bin/clippy-driver"
+run_case mixed-clippy failure
+assert_contains "$mixed/output.log" 'clippy-driver and rustc report different compiler versions'
+assert_no_links mixed-clippy
+
+# cargo-fmt may find a different sibling, or both commands may report the same wrong revision.
+for binary in cargo-fmt rustfmt; do
+  mixed="$temporary_directory/cases/mixed-$binary"
+  mkdir -p "$mixed"
+  cp -R "$temporary_directory/cases/local-install/toolchain" "$mixed/toolchain"
+  printf '%s\n' '#!/bin/sh' 'echo "rustfmt 1.9.0-dev (abcdef0123 2026-01-01)"' \
+    > "$mixed/toolchain/bin/$binary"
+  run_case "mixed-$binary" failure
+  assert_contains "$mixed/output.log" "the installed $binary does not use rustfmt revision 0123456789"
+  assert_no_links "mixed-$binary"
+done
+
+# An older rust-std component doesn't change any of the version banners.
+mixed="$temporary_directory/cases/mixed-std"
+mkdir -p "$mixed"
+cp -R "$temporary_directory/cases/local-install/toolchain" "$mixed/toolchain"
+cat >> "$mixed/toolchain/bin/rustc" <<'EOF'
+[ "$1" = --version ] || exit 1
+EOF
+run_case mixed-std failure
+assert_contains "$mixed/output.log" 'could not load the installed host standard library'
+assert_no_links mixed-std
+
+# Both rustup names must survive a change to a symlink in the installation path.
+linked_prefix="$temporary_directory/cases/linked-prefix"
+mkdir -p "$linked_prefix/first" "$linked_prefix/second"
+ln -s first "$linked_prefix/current"
+sdk_name=$'sdk\n'
+OHM_TEST_INSTALL_DIR="$linked_prefix/current/$sdk_name" run_case linked-prefix success
+ln -sfn second "$linked_prefix/current"
+for name in "$version" ohm; do
+  if [ ! "$linked_prefix/rustup-home/toolchains/$name" -ef "$linked_prefix/first/$sdk_name" ]; then
+    echo "changing the installation parent redirected the $name toolchain" >&2
+    exit 1
+  fi
+done
 
 incomplete_prefix="$temporary_directory/cases/incomplete-prefix/toolchain"
 mkdir -p "$incomplete_prefix"
@@ -603,7 +743,11 @@ existing_alias_directory="$temporary_directory/cases/replace-alias/rustup-home/t
 existing_alias_target="$temporary_directory/cases/replace-alias/toolchain"$'\n'
 mkdir -p "$existing_alias_directory" "$existing_alias_target"
 ln -s "$existing_alias_target" "$existing_alias_directory/ohm"
-run_case replace-alias success
+TMPDIR="$existing_alias_directory/ohm" run_case replace-alias success
+if [ -n "$(find "$existing_alias_target" -mindepth 1 -print)" ]; then
+  echo 'installer left temporary files in the previous toolchain' >&2
+  exit 1
+fi
 assert_contains "$temporary_directory/cases/replace-alias/rustup.log" \
   'toolchain link ohm '
 if [ ! "$existing_alias_directory/ohm" -ef "$temporary_directory/cases/replace-alias/toolchain" ]; then
@@ -623,7 +767,7 @@ failing_alias_target="$temporary_directory/cases/failed-alias/previous-toolchain
 mkdir -p "$failing_alias_directory" "$failing_alias_target"
 ln -s "$failing_alias_target" "$failing_alias_directory/ohm"
 OHM_TEST_RUSTUP_ALIAS_FAILURE=1
-run_case failed-alias failure
+TMPDIR="$failing_alias_directory/ohm" run_case failed-alias failure
 unset OHM_TEST_RUSTUP_ALIAS_FAILURE
 if [ ! -L "$failing_alias_directory/ohm" ] || \
    [ "$(readlink "$failing_alias_directory/ohm")" != "$failing_alias_target" ]; then

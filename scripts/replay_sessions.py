@@ -24,18 +24,25 @@ import sys
 import threading
 import time
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from benchmark import COMPILER_PROCESSES, DEFAULT_UPSTREAM, BenchmarkError, command_output
+from benchmark import (
+    COMPILER_PROCESSES,
+    DEFAULT_UPSTREAM,
+    BenchmarkError,
+    command_output,
+    compiler_environment,
+    runner_test_counts,
+)
 
 SCENARIO_DIRECTORY = Path(__file__).with_name("session_replays")
 PROJECTS = ("ruff", "uv", "codex")
 CARGO_STATUS = re.compile(
     r"^\s*(?P<action>Compiling|Checking)\s+(?P<crate>[^\s]+)", re.MULTILINE
 )
-VERBOSE_COMMAND = re.compile(r"^\s*Running\s+`(?P<command>.+)`\s*$", re.MULTILINE)
-TEST_COUNT = re.compile(r"(?mi)^\s*(?:running|Starting)\s+(\d+)\s+tests?\b")
+VERBOSE_COMMAND_START = re.compile(r"[ \t]*Running[ \t]+`")
 SAFE_REVISION = re.compile(r"^[0-9a-f]{40}$")
 SAFE_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 FEATURE_MATRIX: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -90,24 +97,60 @@ def competing_processes(owner: int | None = None) -> list[str]:
     ]
 
 
-def compiler_invocations(output: str) -> list[dict[str, str | None]]:
-    """Extract real compiler executions from Cargo's verbose command stream."""
-    invocations: list[dict[str, str | None]] = []
-    for match in VERBOSE_COMMAND.finditer(output):
-        try:
-            arguments = shlex.split(match.group("command"))
-        except ValueError as error:
-            raise BenchmarkError("cannot parse a verbose Cargo command") from error
+def verbose_commands(output: str) -> Iterator[list[str]]:
+    """Read Cargo's delimited commands, including newlines in quoted values."""
+    parts: list[str] = []
+    for line in output.splitlines(keepends=True):
+        if not parts:
+            start = VERBOSE_COMMAND_START.match(line)
+            if start is None:
+                continue
+            line = line[start.end() :]
+        parts.append(line)
+        if line.rstrip().endswith("`"):
+            try:
+                arguments = shlex.split("".join(parts).rstrip()[:-1])
+            except ValueError:
+                # A line inside a quoted description can itself end in a backtick.
+                continue
+            yield arguments
+            parts.clear()
+    if parts:
+        raise BenchmarkError("cannot parse a verbose Cargo command")
 
-        compiler = next(
-            (
-                Path(argument).name.removesuffix(".exe")
-                for argument in arguments
-                if Path(argument).name.removesuffix(".exe")
-                in ("rustc", "clippy-driver")
-            ),
-            None,
-        )
+
+def compiler_invocations(
+    output: str, environment: dict[str, str] | None = None
+) -> list[dict[str, str | None]]:
+    """Extract real compiler executions from Cargo's verbose command stream."""
+    env = environment or {}
+    wrappers = {
+        env.get(key, env.get(f"CARGO_BUILD_{key}"))
+        for key in ("RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER")
+    }
+    invocations: list[dict[str, str | None]] = []
+    for arguments in verbose_commands(output):
+        # With -vv, Cargo prints environment assignments before the executable.
+        program = ""
+        compiler = None
+        for word in arguments:
+            if not program and re.match(r"[^/=]+=", word):
+                continue
+            if word.startswith("-"):
+                break
+            # Cargo quotes arguments but prints the executable itself unquoted.
+            # Accept a path spanning several words only if it identifies a file.
+            program = f"{program} {word}" if program else word
+            name = Path(program).name.removesuffix(".exe")
+            if name in ("rustc", "clippy-driver") and (
+                program == word or os.path.isfile(program)
+            ):
+                compiler = name
+                break
+            if program in wrappers:
+                program = ""
+            elif os.path.isfile(program):
+                break
         if compiler is None:
             continue
 
@@ -765,7 +808,17 @@ class Replay:
     def environment(
         self, scenario: Scenario, label: str, selector: str, repetition: int
     ) -> dict[str, str]:
-        environment = dict(os.environ)
+        environment = compiler_environment()
+        environment.pop("RUSTFMT", None)
+        environment.pop("RUSTFMT_WRAPPER", None)
+        # Cargo also reads compiler flags and profile settings from the environment.
+        for key in list(environment):
+            if (
+                key == "CARGO_BUILD_RUSTFLAGS"
+                or key.startswith("CARGO_PROFILE_")
+                or (key.startswith("CARGO_TARGET_") and key.endswith("_RUSTFLAGS"))
+            ):
+                environment.pop(key)
         environment.update(scenario.environment)
         environment["RUSTUP_TOOLCHAIN"] = selector
         environment["CARGO_BUILD_JOBS"] = str(self.options.jobs)
@@ -1011,10 +1064,11 @@ class Replay:
             match.group("crate") for match in CARGO_STATUS.finditer(result.stdout)
         ]
         invocations = (
-            compiler_invocations(result.stdout)
+            compiler_invocations(result.stdout, environment)
             if self.options.compiler_accounting == "verbose"
             else None
         )
+        counts, ignored = runner_test_counts(result.stdout)
         sample = {
             "kind": "command",
             "wall_seconds": duration,
@@ -1027,9 +1081,7 @@ class Replay:
                 if invocations is not None
                 else None
             ),
-            "tests_started": sum(
-                int(match.group(1)) for match in TEST_COUNT.finditer(result.stdout)
-            ),
+            "tests_started": max(0, sum(counts) - ignored),
             "external_compilation": sorted(monitor.observed),
             "log": str(log),
         }
@@ -1053,9 +1105,7 @@ class Replay:
             and (step["args"][0] == "test" or step["args"][:2] == ["nextest", "run"])
         )
         if is_test and sample["tests_started"] == 0:
-            raise BenchmarkError(
-                f"session test command selected zero tests; inspect {log}"
-            )
+            raise BenchmarkError(f"session test command ran zero tests; inspect {log}")
         if monitor.failure:
             raise BenchmarkError(
                 f"compiler interference monitor failed: {monitor.failure}"

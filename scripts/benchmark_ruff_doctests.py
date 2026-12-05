@@ -12,6 +12,11 @@ import time
 from pathlib import Path
 
 RUFF_REVISION = "23a16fa018cf3b219c2edc7a2b739881e023a874"
+# SHA-256 of tests.json at this revision, including each crate, example and outcome.
+TESTS_SHA256 = "bfca3b70273c3dce6142698a4128c055a3a93d119c3db46e4765203e0d88ef9f"
+PASSED = 207
+IGNORED = 9
+PROC_MACRO_TRUST = "CARGO_UNSTABLE_OHM_PROC_MACRO_TRUST"
 PACKAGES = (
     "ruff_annotate_snippets",
     "ruff_cache",
@@ -59,6 +64,26 @@ def test_inventory(log):
     return sorted(tests)
 
 
+def cargo_arguments(jobs):
+    args = ["test", "--doc", "--all-features", "--locked", "--offline", "--jobs", str(jobs)]
+    for name in PACKAGES:
+        args.extend(["-p", name])
+    return args
+
+
+def lane_environment(lane, output):
+    env = {
+        k: os.environ[k]
+        for k in ("PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "LANG")
+        if k in os.environ
+    }
+    env["CARGO_TERM_COLOR"] = "never"
+    env["CARGO_TARGET_DIR"] = str(output / lane)
+    if lane == "ohm":
+        env[PROC_MACRO_TRUST] = "all"
+    return env
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -79,15 +104,11 @@ def main():
     if output.is_relative_to(source) or args.jobs < 1:
         parser.error("use a separate output directory and a positive job count")
     output.mkdir(parents=True)
-    env = {
-        k: os.environ[k]
-        for k in ("PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "LANG")
-        if k in os.environ
-    }
-    env["CARGO_TERM_COLOR"] = "never"
     lanes = {"stock": args.upstream, "ohm": args.ohm}
+    environments = {lane: lane_environment(lane, output) for lane in lanes}
     tools = {}
     for lane, selector in lanes.items():
+        env = environments[lane]
         tools[lane] = {}
         for name in ("cargo", "rustc", "rustdoc"):
             binary = checked_output(
@@ -99,17 +120,7 @@ def main():
                     "sha256": hashlib.file_digest(f, "sha256").hexdigest(),
                 }
 
-    cargo_args = [
-        "test",
-        "--doc",
-        "--all-features",
-        "--locked",
-        "--offline",
-        "--jobs",
-        str(args.jobs),
-    ]
-    for name in PACKAGES:
-        cargo_args.extend(["-p", name])
+    cargo_args = cargo_arguments(args.jobs)
     expected = None
     samples = []
     for pair in range(6):
@@ -122,7 +133,7 @@ def main():
                 run = subprocess.run(
                     ["cargo", "+" + lanes[lane], *cargo_args],
                     cwd=source,
-                    env={**env, "CARGO_TARGET_DIR": str(output / lane)},
+                    env=environments[lane],
                     stdout=stream,
                     stderr=subprocess.STDOUT,
                     check=False,
@@ -137,8 +148,8 @@ def main():
             if expected is None:
                 expected = tests
                 if (
-                    sum(t[2] == "ok" for t in tests) != 207
-                    or sum(t[2] == "ignored" for t in tests) != 9
+                    sum(t[2] == "ok" for t in tests) != PASSED
+                    or sum(t[2] == "ignored" for t in tests) != IGNORED
                 ):
                     raise ValueError(f"Unexpected doctest selection. See {log}")
                 (output / "tests.json").write_text(
@@ -165,8 +176,11 @@ def main():
         "ohm": args.ohm,
         "cargo_args": cargo_args,
         "toolchains": tools,
-        "passed": 207,
-        "ignored": 9,
+        "proc_macro_trust": {
+            lane: env.get(PROC_MACRO_TRUST) for lane, env in environments.items()
+        },
+        "passed": PASSED,
+        "ignored": IGNORED,
         "tests_sha256": hashlib.sha256(
             (output / "tests.json").read_bytes()
         ).hexdigest(),

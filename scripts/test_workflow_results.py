@@ -38,7 +38,14 @@ def synthetic_runs():
                 "finished_at": 2,
                 "toolchains": {
                     lane: {
-                        name: {"sha256": "b" * 64, "version": f"synthetic {selector}"}
+                        name: {
+                            "sha256": "b" * 64,
+                            "version": (
+                                f"{name} 1.99.0-dev ({selector})"
+                                if lane == "ohm"
+                                else f"{name} {selector}"
+                            ),
+                        }
                         | (
                             {
                                 "libraries": {
@@ -131,6 +138,23 @@ class WorkflowReportTests(unittest.TestCase):
     def setUp(self):
         self.report = workflow_results.build_report(synthetic_runs())
 
+    def test_log_paths_are_relative_to_the_workflow_output(self):
+        directory = "/tmp/logs/nightly/logs/uv/ohm/check-build-check-0-0"
+        failure = {
+            "failed_command": {"log": f"{directory}/01.log"},
+            "cpu": {"path": f"{directory}/cpu.jsonl"},
+            "diagnostics": [{"path": f"{directory}/rustc-ice-1.txt"}],
+            "preflight": [],
+        }
+        run = workflow_results.compact_run({"samples": [], "failures": [failure]})
+        recorded = run["failures"][0]
+        relative = "logs/uv/ohm/check-build-check-0-0"
+        self.assertEqual(recorded["failed_command"]["log"], f"{relative}/01.log")
+        self.assertEqual(recorded["cpu"]["path"], f"{relative}/cpu.jsonl")
+        self.assertEqual(
+            recorded["diagnostics"][0]["path"], f"{relative}/rustc-ice-1.txt"
+        )
+
     def test_uses_median_of_complete_sequences(self):
         row = next(
             row
@@ -189,6 +213,20 @@ class WorkflowReportTests(unittest.TestCase):
             with self.subTest(omissions=omissions), self.assertRaises(ValueError):
                 workflow_results.build_report(runs, omitted_projects=omissions)
 
+    def test_tool_versions_must_match_the_workflow_labels(self):
+        for lane, tool, version in (
+            ("ohm", "cargo", "cargo 1.99.0-dev (ohm-1.99.0-4)"),
+            ("ohm", "rustc", "rustc 1.99.0-dev (ohm-1.99.0-50)"),
+            ("stock", "rustc", "rustc 1.99.0-dev (ohm-1.99.0-5)"),
+            ("stock", "cargo", "cargo 1.98.0"),
+        ):
+            with self.subTest(lane=lane, tool=tool):
+                report = copy.deepcopy(self.report)
+                for run in report["runs"]:
+                    run["metadata"]["toolchains"][lane][tool]["version"] = version
+                with self.assertRaises(ValueError):
+                    workflow_results.validate(report)
+
     def test_unreleased_build_must_match_its_source_revision(self):
         for cargo_revision in (None, "3" * 40):
             with self.subTest(cargo_revision=cargo_revision):
@@ -201,7 +239,7 @@ class WorkflowReportTests(unittest.TestCase):
                 for run in runs:
                     run["configuration"]["toolchains"]["ohm"] = selector
                     run["metadata"]["toolchains"]["ohm"]["rustc"]["version"] = (
-                        f"rustc ({compiler_release})\ncommit-hash: {revision}"
+                        f"rustc 1.99.0-dev ({compiler_release})\ncommit-hash: {revision}"
                     )
                     if cargo_revision:
                         run["metadata"]["toolchains"]["ohm"]["cargo"]["version"] = (

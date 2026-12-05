@@ -113,7 +113,7 @@ WORKLOADS = {
             '        || mime.eq_ignore_ascii_case("audio/wav")',
             "codex-core",
         ),
-        "preparation_canonicalizes_data_urls_and_rejects_remote_urls",
+        "audio_preparation::tests::preparation_canonicalizes_data_urls_and_rejects_remote_urls",
     ),
 }
 WORKFLOWS = ("check", "clippy", "test")
@@ -126,6 +126,9 @@ WORKFLOW_PHASES = {
 }
 COMPILATION = re.compile(r"^\s*(?:Checking|Compiling)\s+([^\s]+)", re.MULTILINE)
 TEST_COUNT = re.compile(r"(?mi)^\s*(?:running|Starting)\s+(\d+)\s+tests?\b")
+LIBTEST_IGNORED = re.compile(
+    r"(?m)^\s*test result: (?:ok|FAILED)\. \d+ passed; \d+ failed; (\d+) ignored;"
+)
 FAILURE_DIAGNOSTIC = re.compile(
     r"(?im)^\s*(?:error(?:\[[^\]]+\])?:|fatal(?: error)?:|diff in\b|"
     r"error writing files\b|thread .* panicked at\b|aborting due to\b)"
@@ -151,6 +154,15 @@ COMPILER_PROCESSES = {
     "cc1",
     "cc1plus",
 }
+
+
+def compiler_environment() -> dict[str, str]:
+    """Let the selected toolchain supply rustc and rustdoc without inherited wrappers."""
+    environment = os.environ.copy()
+    for key in ("RUSTC", "RUSTDOC", "RUSTC_WRAPPER", "RUSTC_WORKSPACE_WRAPPER"):
+        environment.pop(key, None)
+        environment.pop(f"CARGO_BUILD_{key}", None)
+    return environment
 
 
 def command_output(arguments: list[str], *, cwd: Path | None = None) -> str:
@@ -247,6 +259,14 @@ def reversible_edit(worktree: Path, edit: Edit) -> Iterator[Callable[[bool], Non
             os.utime(path, None)
 
 
+def runner_test_counts(output: str) -> tuple[list[int], int]:
+    """Return the counts announced by each run and the total ignored by libtest."""
+    counts = [int(match.group(1)) for match in TEST_COUNT.finditer(output)]
+    # Libtest includes ignored tests in `running`. Nextest excludes skips from `Starting`.
+    ignored = sum(map(int, LIBTEST_IGNORED.findall(output))) if counts else 0
+    return counts, ignored
+
+
 def validate_output(
     output: str, *, expected_crate: str | None, selected_test: str | None
 ) -> None:
@@ -257,10 +277,10 @@ def validate_output(
     if expected_crate is not None and expected_crate not in COMPILATION.findall(output):
         raise BenchmarkError(f"edited crate {expected_crate!r} was not rebuilt")
     if selected_test is not None:
-        counts = [int(match.group(1)) for match in TEST_COUNT.finditer(output)]
-        if not counts or any(count != 1 for count in counts):
+        counts, ignored = runner_test_counts(output)
+        if not counts or ignored or any(count != 1 for count in counts):
             raise BenchmarkError("benchmark must execute exactly one existing test")
-        test_name = rf"(?<![A-Za-z0-9_]){re.escape(selected_test)}(?![A-Za-z0-9_])"
+        test_name = rf"(?<![\w:]){re.escape(selected_test)}(?![\w:])"
         if re.search(test_name, output) is None:
             raise BenchmarkError(f"selected test {selected_test!r} was not executed")
 
@@ -597,7 +617,8 @@ class Study:
             *arguments,
             "--no-tests",
             "fail",
-            workload.selected_test,
+            "-E",
+            f"test(={workload.selected_test})",
         ]
 
     def target(self, workload: Workload, workflow: str, label: str) -> Path:
@@ -673,7 +694,7 @@ class Study:
             arguments = self.command(workload, workflow, selector)
         workspace = worktree / workload.workspace
         cwd = worktree if arguments[0] == "just" else workspace
-        environment = os.environ.copy()
+        environment = compiler_environment()
         environment.pop("CARGO_BUILD_BUILD_DIR", None)
         if workflow == "fmt":
             environment.pop("RUSTFMT", None)

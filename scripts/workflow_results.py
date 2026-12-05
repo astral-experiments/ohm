@@ -12,6 +12,12 @@ import statistics
 from benchmark_workflows import WORKFLOWS
 
 
+def relative_log_path(path):
+    # The runner writes under logs/<project>/<lane>/<cell>. Its output directory
+    # can itself be inside a directory named logs.
+    return "logs/" + path.rsplit("/logs/", 1)[1]
+
+
 def compact_run(run):
     result = copy.deepcopy(run)
     for sample in [*result["samples"], *result.get("failures", [])]:
@@ -31,10 +37,10 @@ def compact_run(run):
                 "kind",
             ):
                 command.pop(key, None)
-            command["log"] = "logs/" + command["log"].split("/logs/", 1)[1]
-        sample["cpu"]["path"] = "logs/" + sample["cpu"]["path"].split("/logs/", 1)[1]
+            command["log"] = relative_log_path(command["log"])
+        sample["cpu"]["path"] = relative_log_path(sample["cpu"]["path"])
         for diagnostic in sample.get("diagnostics", []):
-            diagnostic["path"] = "logs/" + diagnostic["path"].split("/logs/", 1)[1]
+            diagnostic["path"] = relative_log_path(diagnostic["path"])
         preflight = sample["preflight"]
         if preflight:
             sample["preflight"] = {
@@ -106,9 +112,6 @@ def comparisons(report):
                 for tool in tools.values()
             ):
                 raise ValueError("Workflow compiler hashes are incomplete")
-            compiler_release = report["ohm_release"].partition("-cargo-")[0]
-            if lane == "ohm" and compiler_release not in tools["rustc"]["version"]:
-                raise ValueError("Ohm compiler does not identify the measured release")
             libraries = tools["rustc"].get("libraries", {})
             if (
                 not any("rustc_driver" in name for name in libraries)
@@ -351,6 +354,21 @@ def comparisons(report):
     )
 
 
+def validate_tool_versions(tools, names, rust_version, ohm_release, *, separate_cargo=False):
+    for tool in names:
+        stock = tools["stock"][tool]["version"].partition("\n")[0]
+        if stock.split()[:2] != [tool, rust_version] or "(ohm-" in stock:
+            raise ValueError(f"Expected {tool} {rust_version}, got {stock!r}")
+        if tool == "cargo" and separate_cargo:
+            continue
+        ohm = tools["ohm"][tool]["version"].partition("\n")[0]
+        if not (
+            ohm.startswith((f"{tool} {rust_version} ", f"{tool} {rust_version}-"))
+            and ohm.endswith(f" ({ohm_release})")
+        ):
+            raise ValueError(f"Expected {tool} from {ohm_release}, got {ohm!r}")
+
+
 def validate(report):
     identity = re.fullmatch(
         rf"ohm-{re.escape(report['rust_version'])}-[1-9]\d*"
@@ -374,6 +392,19 @@ def validate(report):
         raise ValueError("Invalid workflow sampling settings")
     if report["comparisons"] != comparisons(report):
         raise ValueError("Workflow table differs from its measurements")
+    rust_version = report["rust_version"]
+    compiler_release = report["ohm_release"]
+    if identity[2]:
+        compiler_release = compiler_release.removesuffix(f"-cargo-{identity[2]}")
+    for run in report["runs"]:
+        validate_tool_versions(
+            run["metadata"]["toolchains"],
+            ("rustc", "cargo"),
+            rust_version,
+            compiler_release,
+            # An unreleased compiler can be paired with a separately built Cargo.
+            separate_cargo=bool(identity[1]),
+        )
 
 
 def build_report(runs, *, omitted_projects=None):

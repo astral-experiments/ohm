@@ -31,10 +31,24 @@ for active in 2.34 2.17; do
   fi
 done
 
+# A loader can use a build path on the runner even when the SDK won't work elsewhere.
+for dependency in /build/libzstd.so.1 build/libhelper.so; do
+  printf 'Name: GLIBC_2.17\n(NEEDED) Shared library: [%s]\n' "$dependency" \
+    > "$llvm_fixture/sdk/rustc/lib/libLLVM.so.active"
+  tar -czf "$llvm_fixture/sdk.tar.gz" -C "$llvm_fixture" sdk
+  if python3 "$script_directory/verify-linux-llvm.py" "$llvm_fixture/sdk.tar.gz" "$llvm_fixture/readelf" \
+    > "$llvm_fixture/result" 2>&1; then
+    echo "accepted a path in DT_NEEDED: $dependency" >&2
+    exit 1
+  fi
+  grep -Fq "$dependency" "$llvm_fixture/result"
+done
+
 toolchain=ohm-9.9.9-1
 manifest="$temporary_directory/manifest.json"$'\n'
 cat > "$manifest" <<EOF
-{"release":{"toolchain_name":"$toolchain"},"bundled_tools":{"wild":{"version":"0.10.0"}}}
+{"sources":{"rustfmt":{"revision":"0123456789abcdef0123456789abcdef01234567"}},
+ "release":{"toolchain_name":"$toolchain"},"bundled_tools":{"wild":{"version":"0.10.0"}}}
 EOF
 
 cp "$manifest" "${manifest%$'\n'}"
@@ -45,7 +59,17 @@ mkdir -p "$inputs" "$temporary_directory/empty"
 for target in aarch64-apple-darwin x86_64-unknown-linux-gnu; do
   archive="$toolchain-$target.tar.gz"
   provenance="$toolchain-$target-provenance.json"
-  tar -czf "$inputs/$archive" -C "$temporary_directory/empty" .
+  if [[ "$target" == x86_64-unknown-linux-gnu ]]; then
+    mkdir -p "$llvm_fixture/sdk/cargo/bin"
+    printf 'Name: GLIBC_2.9  Flags: none\n' > "$llvm_fixture/sdk/cargo/bin/cargo"
+    printf 'Name: GLIBC_2.38  Flags: none\nName: GLIBC_2.39  Flags: WEAK\n' \
+      >> "$llvm_fixture/sdk/rustc/lib/librustc_driver-test.so"
+    printf 'Name: GLIBC_2.17  Flags: none\n' > "$llvm_fixture/sdk/rustc/lib/libLLVM.so.active"
+    printf 'Name: GLIBC_2.42  Flags: none\n' > "$llvm_fixture/sdk/rustc/lib/libLLVM.so.stale"
+    tar -czf "$inputs/$archive" -C "$llvm_fixture" sdk
+  else
+    tar -czf "$inputs/$archive" -C "$temporary_directory/empty" .
+  fi
   printf '{}\n' > "$inputs/$provenance"
   (
     cd "$inputs"
@@ -54,6 +78,7 @@ for target in aarch64-apple-darwin x86_64-unknown-linux-gnu; do
   )
 done
 
+export PATH="$llvm_fixture:$PATH"
 valid="$temporary_directory/valid"
 cp -R "$inputs" "$valid"
 mkdir "$temporary_directory/search"
@@ -68,6 +93,8 @@ test ! -e "$temporary_directory/search/valid/SHA256SUMS"
   sha256sum --check --strict SHA256SUMS
 )
 grep -Fx "embedded_version=$toolchain" "$valid/ohm-installer.sh"
+grep -Fx 'embedded_rustfmt_revision=0123456789' "$valid/ohm-installer.sh"
+grep -Fx "embedded_minimum_glibc=2.38" "$valid/ohm-installer.sh"
 grep -Fx 'embedded_wild_version=0.10.0' "$valid/ohm-installer.sh"
 for target in aarch64-apple-darwin x86_64-unknown-linux-gnu; do
   checksum="$(cut -d ' ' -f 1 "$valid/$toolchain-$target.tar.gz.sha256")"
@@ -97,10 +124,11 @@ for output in ohm-installer.sh "$toolchain.json" SHA256SUMS; do
   cmp "$valid/$output" "$linked/$output"
 done
 
-for failure in checksum wrong-archive wrong-provenance symlink identity; do
+for failure in checksum wrong-archive wrong-provenance symlink identity rustfmt; do
   broken="$temporary_directory/$failure"
   cp -R "$inputs" "$broken"
   selected_toolchain=$toolchain
+  selected_manifest=$manifest
   case "$failure" in
     checksum) printf 'corrupt\n' >> "$broken/$toolchain-aarch64-apple-darwin.tar.gz" ;;
     wrong-archive)
@@ -117,8 +145,12 @@ for failure in checksum wrong-archive wrong-provenance symlink identity; do
         "$broken/$toolchain-aarch64-apple-darwin-provenance.json"
       ;;
     identity) selected_toolchain=ohm-9.9.9-2 ;;
+    rustfmt)
+      selected_manifest="$broken/manifest.json"
+      jq '.sources.rustfmt.revision = "invalid"' "$manifest" > "$selected_manifest"
+      ;;
   esac
-  if bash "$script_directory/assemble-release.sh" "$manifest" "$broken" "$selected_toolchain" \
+  if bash "$script_directory/assemble-release.sh" "$selected_manifest" "$broken" "$selected_toolchain" \
     > "$temporary_directory/$failure.log" 2>&1; then
     echo "assembly accepted invalid $failure input" >&2
     exit 1
@@ -140,18 +172,29 @@ for asset in "$toolchain-aarch64-apple-darwin.tar.gz" "$toolchain.json" ohm-inst
   mv "$temporary_directory/original" "$valid/$asset"
 done
 
-# Check which directory the smoke test hands to the installer.
+# Check the release directory and Cargo settings passed to the smoke test subprocesses.
 candidate="$temporary_directory/candidate%20assets"
 cp -R "$valid" "$candidate"
 cat > "$candidate/ohm-installer.sh" <<'EOF'
+for key in CARGO_BUILD_TARGET CARGO_TARGET_DIR CARGO_BUILD_TARGET_DIR CARGO_BUILD_BUILD_DIR; do
+  if printenv "$key" >/dev/null; then
+    echo "smoke test inherited $key" >&2
+    exit 1
+  fi
+done
 printf '%s\n' "$OHM_DOWNLOAD_URL"
 exit 42
 EOF
 (cd "$candidate" && sha256sum ohm-installer.sh "$toolchain.json" > SHA256SUMS)
 status=0
-bash "$script_directory/smoke-test-release.sh" "$paths/assets/../candidate%20assets" "$toolchain" \
-  aarch64-apple-darwin aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
-  > "$temporary_directory/smoke.log" 2>&1 || status=$?
-[[ "$status" == 42 ]]
+CARGO_BUILD_TARGET=aarch64-apple-darwin CARGO_TARGET_DIR=target \
+  CARGO_BUILD_TARGET_DIR=artifacts CARGO_BUILD_BUILD_DIR=build \
+  bash "$script_directory/smoke-test-release.sh" "$paths/assets/../candidate%20assets" "$toolchain" \
+    aarch64-apple-darwin aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa \
+    > "$temporary_directory/smoke.log" 2>&1 || status=$?
+if [[ "$status" != 42 ]]; then
+  cat "$temporary_directory/smoke.log" >&2
+  exit 1
+fi
 grep -E '^file://.*/candidate%2520assets$' "$temporary_directory/smoke.log"
 echo 'release packaging tests passed'
