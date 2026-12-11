@@ -249,7 +249,7 @@ def main():
     parser.add_argument("--pair", type=int)
     parser.add_argument("--audit-role", choices=["control", "candidate"], default="candidate")
     args = parser.parse_args()
-    if args.project == "uv" and args.window != "edit":
+    if args.project == "uv" and args.window not in ("edit", "recent"):
         # Match the public mixed-stage release check at this revision.
         args.jobs = 8
         CHECK[1:1] = BUILD[1:1] = ["-p", "uv", "--lib"]
@@ -274,7 +274,9 @@ def main():
         assert not args.audit
         commits = [tip, tip]
     else:
-        assert args.project != "uv"
+        if args.project == "uv":
+            assert args.window == "recent"
+            seed, tip = spec["recent_seed"], spec["recent_tip"]
         commits = git(args.source, "rev-list", "--first-parent", "--max-count=21", tip).decode().splitlines()[::-1]
         assert len(commits) == 21 and commits[0] == seed and commits[-1] == tip
     if args.window == "detour":
