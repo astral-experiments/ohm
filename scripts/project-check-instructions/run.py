@@ -1,4 +1,4 @@
-"""Count rustc user instructions across 20 consecutive first-parent edits."""
+"""Count rustc user instructions after pinned first-parent edits."""
 
 import argparse
 import hashlib
@@ -230,7 +230,7 @@ def run(args, commits, role):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--window", choices=["recent", "preceding", "shared", "revisit",
+    parser.add_argument("--window", choices=["recent", "edit", "preceding", "shared", "revisit",
                                             "from-tip", "moves", "preceding-tip", "detour", "next",
                                             "post-build", "to-build", "to-check"],
                         default="recent")
@@ -249,7 +249,7 @@ def main():
     parser.add_argument("--pair", type=int)
     parser.add_argument("--audit-role", choices=["control", "candidate"], default="candidate")
     args = parser.parse_args()
-    if args.project == "uv":
+    if args.project == "uv" and args.window != "edit":
         # Match the public mixed-stage release check at this revision.
         args.jobs = 8
         CHECK[1:1] = BUILD[1:1] = ["-p", "uv", "--lib"]
@@ -267,7 +267,10 @@ def main():
     if args.window == "next":
         assert args.project == "ripgrep"
         seed, tip = spec["next_seed"], spec["next_tip"]
-    if args.window in ("to-build", "to-check"):
+    if args.window == "edit":
+        commits = [spec["edit_seed"], spec["edit_tip"]]
+        assert git(args.source, "rev-parse", commits[1] + "^1").decode().strip() == commits[0]
+    elif args.window in ("to-build", "to-check"):
         assert not args.audit
         commits = [tip, tip]
     else:
