@@ -1,0 +1,511 @@
+{
+  "22549": {
+    "files": [
+      "crates/uv-python-commands/src/find.rs",
+      "crates/uv/tests/python/python_find.rs"
+    ],
+    "parents": [
+      "c6089365efbb095da8f1b7f07735558eaed0a8c5"
+    ],
+    "rev": "7426d50372cb8d5a40e74b2dbd4b6b4dc4401af5",
+    "subject": "Retain diagnostics for script Python discovery failures (#22549)",
+    "slug": "astral-sh/uv",
+    "id": "22549"
+  },
+  "22878": {
+    "files": [
+      "crates/uv-settings/src/settings.rs"
+    ],
+    "parents": [
+      "5563290e5b847dd83fef3a31ef4c584fb0e0d17e"
+    ],
+    "rev": "f96c64e8a062ef3b483aba6901780965ee91c95f",
+    "subject": "Derive deserialization for preview feature settings (#22878)",
+    "slug": "astral-sh/uv",
+    "id": "22878"
+  },
+  "23122": {
+    "files": [
+      "crates/uv-distribution-types/src/index.rs",
+      "crates/uv-distribution-types/src/index_url.rs",
+      "crates/uv-resolve-operations/src/latest.rs",
+      "crates/uv-resolver/src/pubgrub/report.rs",
+      "crates/uv-resolver/src/resolver/provider.rs",
+      "crates/uv/tests/lock/lock.rs",
+      "crates/uv/tests/sync/show_settings.rs",
+      "docs/concepts/indexes.md",
+      "uv.schema.json"
+    ],
+    "parents": [
+      "37fabce3c70fc1f1d59e234543ab82622f5f3965"
+    ],
+    "rev": "0928e26bc064dfa7d79eded7951cfffe488911ec",
+    "subject": "Respect `exclude-newer-package` in per index settings (#23122)",
+    "slug": "astral-sh/uv",
+    "id": "23122"
+  },
+  "99a032a48a7704cdea6fc024dfe14675a4fc5158": {
+    "files": [
+      "crates/uv-netrc/src/lex.rs",
+      "crates/uv-netrc/src/netrc.rs"
+    ],
+    "parents": [
+      "de7b9b5b75b57f296d2135d215cee9b23320b9ea"
+    ],
+    "rev": "99a032a48a7704cdea6fc024dfe14675a4fc5158",
+    "subject": "netrc/lex: fix `lineno` not incremented in `read_line` (#19452)",
+    "slug": "astral-sh/uv",
+    "id": "99a032a48a7704cdea6fc024dfe14675a4fc5158"
+  },
+  "98d6db1b2de22936bad9ddf30ae9a35038a1d98f": {
+    "files": [
+      "crates/uv-netrc/src/netrc.rs"
+    ],
+    "parents": [
+      "f6c8df3e464beadafef30b14531c3236c0a9e44f"
+    ],
+    "rev": "98d6db1b2de22936bad9ddf30ae9a35038a1d98f",
+    "subject": "uv-netrc: fix multi-word no-space comment lines causing parse errors (#19494)",
+    "slug": "astral-sh/uv",
+    "id": "98d6db1b2de22936bad9ddf30ae9a35038a1d98f"
+  },
+  "30132": {
+    "files": [
+      "crates/ruff_linter/src/checkers/ast/mod.rs"
+    ],
+    "parents": [
+      "877f48f05d55b5c1374f4dee63d3f8f490861b85"
+    ],
+    "rev": "01ce103429360e913fa1944599db582a351ce52c",
+    "subject": "Reuse the binding returned by scope insertion (#30132)",
+    "slug": "astral-sh/ruff",
+    "id": "30132"
+  },
+  "30133": {
+    "files": [
+      "crates/ruff_linter/src/checkers/ast/mod.rs"
+    ],
+    "parents": [
+      "01ce103429360e913fa1944599db582a351ce52c"
+    ],
+    "rev": "8c30aa5db9b5778c850a35e6a80432453cd09b18",
+    "subject": "Recognize typing calls by their resolved member name (#30133)",
+    "slug": "astral-sh/ruff",
+    "id": "30133"
+  },
+  "29878": {
+    "files": [
+      "crates/ty_python_semantic/resources/mdtest/type_properties/is_disjoint_from.md",
+      "crates/ty_python_semantic/src/types/generics.rs"
+    ],
+    "parents": [
+      "692886eb6652f49207a118e6398f3f40d1391ee2"
+    ],
+    "rev": "05631cff6b91b3d23fe1bad577e382cefd8073a3",
+    "subject": "[ty] Recognize overlap between invariant type-variable arguments (#29878)",
+    "slug": "astral-sh/ruff",
+    "id": "29878"
+  },
+  "28772": {
+    "files": [
+      "crates/ruff_linter/resources/mdtest/flake8-async/pytest-raises-exception-group.md",
+      "crates/ruff_linter/src/checkers/ast/analyze/expression.rs",
+      "crates/ruff_linter/src/codes.rs",
+      "crates/ruff_linter/src/rules/flake8_async/rules/mod.rs",
+      "crates/ruff_linter/src/rules/flake8_async/rules/pytest_raises_exception_group.rs",
+      "ruff.schema.json"
+    ],
+    "parents": [
+      "ce0077c3e55ed6bd30e301729c8447af7cc6075a"
+    ],
+    "rev": "ff1770df69dfd6ff554a5623a11f790f8867e14f",
+    "subject": "[`flake8-async`] Implement `pytest-raises-exception-group` (`ASYNC401`) (#28772)",
+    "slug": "astral-sh/ruff",
+    "id": "28772"
+  },
+  "28680": {
+    "files": [
+      "crates/ruff_linter/resources/mdtest/ruff/tarfile-ignore-zeros-true.md",
+      "crates/ruff_linter/src/checkers/ast/analyze/expression.rs",
+      "crates/ruff_linter/src/codes.rs",
+      "crates/ruff_linter/src/rules/ruff/rules/mod.rs",
+      "crates/ruff_linter/src/rules/ruff/rules/tarfile_ignore_zeros_true.rs",
+      "ruff.schema.json"
+    ],
+    "parents": [
+      "1223021fc26114a7a9912b927d61f474790011bb"
+    ],
+    "rev": "19c01a6639763b179e82e4d19ae6ac25c4e1b7ef",
+    "subject": "[`security`] Implement `tarfile-ignore-zeros-true` (#28680)",
+    "slug": "astral-sh/ruff",
+    "id": "28680"
+  },
+  "29748": {
+    "files": [
+      "crates/ruff_linter/resources/mdtest/pylint/no-method-argument.md",
+      "crates/ruff_linter/src/checkers/ast/analyze/deferred_scopes.rs",
+      "crates/ruff_linter/src/codes.rs",
+      "crates/ruff_linter/src/rules/pylint/rules/mod.rs",
+      "crates/ruff_linter/src/rules/pylint/rules/no_method_argument.rs",
+      "crates/ruff_linter/src/settings/mod.rs",
+      "ruff.schema.json"
+    ],
+    "parents": [
+      "ff1770df69dfd6ff554a5623a11f790f8867e14f"
+    ],
+    "rev": "4cec5d2d871ec065c593b24e0e49fc7d032f6061",
+    "subject": "[`pylint`] Implement `no-method-argument` (`PLE0211`) (#29748)",
+    "slug": "astral-sh/ruff",
+    "id": "29748"
+  },
+  "6cfeb8aa0730": {
+    "files": [
+      "crates/mdtest/src/lib.rs",
+      "crates/mdtest/src/matcher.rs",
+      "crates/mdtest/src/parser.rs",
+      "crates/ruff/src/args.rs",
+      "crates/ruff/src/cache.rs",
+      "crates/ruff/src/diagnostics.rs",
+      "crates/ruff/src/main.rs",
+      "crates/ruff_db/src/diagnostic/mod.rs",
+      "crates/ruff_db/src/diagnostic/render.rs",
+      "crates/ruff_db/src/file_revision.rs",
+      "crates/ruff_db/src/files.rs",
+      "crates/ruff_db/src/files/directory.rs",
+      "crates/ruff_db/src/files/file_root.rs",
+      "crates/ruff_db/src/parsed.rs",
+      "crates/ruff_db/src/system/test.rs",
+      "crates/ruff_diagnostics/src/edit.rs",
+      "crates/ruff_formatter/src/buffer.rs",
+      "crates/ruff_formatter/src/format_element.rs",
+      "crates/ruff_formatter/src/format_element/tag.rs",
+      "crates/ruff_formatter/src/formatter.rs",
+      "crates/ruff_formatter/src/lib.rs",
+      "crates/ruff_formatter/src/printer/mod.rs",
+      "crates/ruff_formatter/src/printer/stack.rs",
+      "crates/ruff_graph/src/lib.rs",
+      "crates/ruff_graph/src/resolver.rs",
+      "crates/ruff_index/src/frozen.rs",
+      "crates/ruff_linter/src/checkers/ast/mod.rs",
+      "crates/ruff_linter/src/codes.rs",
+      "crates/ruff_linter/src/directives.rs",
+      "crates/ruff_linter/src/docstrings/sections.rs",
+      "crates/ruff_linter/src/fs.rs",
+      "crates/ruff_linter/src/line_width.rs",
+      "crates/ruff_linter/src/linter.rs",
+      "crates/ruff_linter/src/locator.rs",
+      "crates/ruff_linter/src/logging.rs",
+      "crates/ruff_linter/src/message/grouped.rs",
+      "crates/ruff_linter/src/message/mod.rs",
+      "crates/ruff_linter/src/message/sarif.rs",
+      "crates/ruff_linter/src/noqa.rs",
+      "crates/ruff_linter/src/registry/rule_set.rs",
+      "crates/ruff_linter/src/rules/airflow/helpers.rs",
+      "crates/ruff_linter/src/rules/flake8_boolean_trap/helpers.rs",
+      "crates/ruff_linter/src/rules/flake8_comprehensions/fixes.rs",
+      "crates/ruff_linter/src/rules/flake8_import_conventions/settings.rs",
+      "crates/ruff_linter/src/rules/flake8_pyi/rules/redundant_numeric_union.rs",
+      "crates/ruff_linter/src/rules/flake8_pytest_style/rules/unittest_assert.rs",
+      "crates/ruff_linter/src/rules/flake8_pytest_style/rules/warns.rs",
+      "crates/ruff_linter/src/rules/flake8_quotes/settings.rs",
+      "crates/ruff_linter/src/rules/flake8_self/settings.rs",
+      "crates/ruff_linter/src/rules/flake8_simplify/rules/ast_bool_op.rs",
+      "crates/ruff_linter/src/rules/flake8_simplify/rules/collapsible_if.rs",
+      "crates/ruff_linter/src/rules/flake8_tidy_imports/settings.rs",
+      "crates/ruff_linter/src/rules/flake8_todos/rules/todos.rs",
+      "crates/ruff_linter/src/rules/flake8_type_checking/helpers.rs",
+      "crates/ruff_linter/src/rules/flake8_use_pathlib/helpers.rs",
+      "crates/ruff_linter/src/rules/isort/mod.rs",
+      "crates/ruff_linter/src/rules/isort/settings.rs",
+      "crates/ruff_linter/src/rules/perflint/rules/unnecessary_list_cast.rs",
+      "crates/ruff_linter/src/rules/pycodestyle/rules/logical_lines/mod.rs",
+      "crates/ruff_linter/src/rules/pydocstyle/rules/property_docstring_starts_with_verb.rs",
+      "crates/ruff_linter/src/rules/pydocstyle/settings.rs",
+      "crates/ruff_linter/src/rules/pyflakes/rules/imports.rs",
+      "crates/ruff_linter/src/rules/pylint/rules/bad_str_strip_call.rs",
+      "crates/ruff_linter/src/rules/pylint/rules/nonlocal_and_global.rs",
+      "crates/ruff_linter/src/rules/pylint/rules/redefined_argument_from_local.rs",
+      "crates/ruff_linter/src/rules/pylint/settings.rs",
+      "crates/ruff_linter/src/rules/pyupgrade/rules/super_call_with_parameters.rs",
+      "crates/ruff_linter/src/rules/pyupgrade/rules/use_pep604_isinstance.rs",
+      "crates/ruff_linter/src/rules/refurb/rules/reimplemented_starmap.rs",
+      "crates/ruff_linter/src/rules/ruff/rules/logging_eager_conversion.rs",
+      "crates/ruff_linter/src/rules/ruff/rules/redirected_noqa.rs",
+      "crates/ruff_linter/src/settings/fix_safety_table.rs",
+      "crates/ruff_linter/src/settings/rule_table.rs",
+      "crates/ruff_linter/src/settings/types.rs",
+      "crates/ruff_linter/src/suppression.rs",
+      "crates/ruff_python_ast/src/helpers.rs",
+      "crates/ruff_python_ast/src/identifier.rs",
+      "crates/ruff_python_ast/src/int.rs",
+      "crates/ruff_python_ast/src/name.rs",
+      "crates/ruff_python_ast/src/node_index.rs",
+      "crates/ruff_python_ast/src/parenthesize.rs",
+      "crates/ruff_python_ast/src/str.rs",
+      "crates/ruff_python_ast/src/token/tokens.rs",
+      "crates/ruff_python_codegen/src/generator.rs",
+      "crates/ruff_python_formatter/src/comments/format.rs",
+      "crates/ruff_python_formatter/src/comments/mod.rs",
+      "crates/ruff_python_formatter/src/context.rs",
+      "crates/ruff_python_formatter/src/expression/expr_slice.rs",
+      "crates/ruff_python_formatter/src/expression/mod.rs",
+      "crates/ruff_python_formatter/src/main.rs",
+      "crates/ruff_python_formatter/src/options.rs",
+      "crates/ruff_python_formatter/src/other/interpolated_string_element.rs",
+      "crates/ruff_python_formatter/src/other/parameters.rs",
+      "crates/ruff_python_formatter/src/pattern/mod.rs",
+      "crates/ruff_python_formatter/src/statement/clause.rs",
+      "crates/ruff_python_formatter/src/statement/stmt_assign.rs",
+      "crates/ruff_python_formatter/src/statement/suite.rs",
+      "crates/ruff_python_formatter/src/string/normalize.rs",
+      "crates/ruff_python_index/src/indexer.rs",
+      "crates/ruff_python_literal/src/char.rs",
+      "crates/ruff_python_literal/src/format.rs",
+      "crates/ruff_python_literal/src/lib.rs",
+      "crates/ruff_python_parser/src/lexer.rs",
+      "crates/ruff_python_parser/src/lexer/indentation.rs",
+      "crates/ruff_python_parser/src/lib.rs",
+      "crates/ruff_python_parser/src/parser/expression.rs",
+      "crates/ruff_python_parser/src/parser/mod.rs",
+      "crates/ruff_python_parser/src/token_source.rs",
+      "crates/ruff_python_semantic/src/analyze/terminal.rs",
+      "crates/ruff_python_semantic/src/analyze/type_inference.rs",
+      "crates/ruff_python_semantic/src/analyze/typing.rs",
+      "crates/ruff_python_semantic/src/binding.rs",
+      "crates/ruff_python_semantic/src/cfg/graph.rs",
+      "crates/ruff_python_semantic/src/definition.rs",
+      "crates/ruff_python_semantic/src/model.rs",
+      "crates/ruff_python_semantic/src/nodes.rs",
+      "crates/ruff_python_semantic/src/scope.rs",
+      "crates/ruff_python_stdlib/src/builtins.rs",
+      "crates/ruff_python_trivia/src/cursor.rs",
+      "crates/ruff_python_trivia/src/tokenizer.rs",
+      "crates/ruff_ranged_value/src/lib.rs",
+      "crates/ruff_server/src/edit/notebook.rs",
+      "crates/ruff_server/src/edit/text_document.rs",
+      "crates/ruff_server/src/format.rs",
+      "crates/ruff_server/src/lib.rs",
+      "crates/ruff_server/src/lint.rs",
+      "crates/ruff_server/src/server/api.rs",
+      "crates/ruff_server/src/server/api/requests/format.rs",
+      "crates/ruff_server/src/server/api/requests/hover.rs",
+      "crates/ruff_server/src/server/schedule/thread/pool.rs",
+      "crates/ruff_server/src/session/client.rs",
+      "crates/ruff_server/src/session/index.rs",
+      "crates/ruff_server/src/session/options.rs",
+      "crates/ruff_server/src/session/request_queue.rs",
+      "crates/ruff_server/src/workspace.rs",
+      "crates/ruff_source_file/src/line_index.rs",
+      "crates/ruff_source_file/src/newlines.rs",
+      "crates/ruff_workspace/src/configuration.rs",
+      "crates/ruff_workspace/src/options.rs",
+      "crates/ruff_workspace/src/pyproject.rs",
+      "crates/ruff_workspace/src/resolver.rs",
+      "crates/ty/docs/rules.md",
+      "crates/ty/src/args.rs",
+      "crates/ty/src/lib.rs",
+      "crates/ty/src/logging.rs",
+      "crates/ty/src/main.rs",
+      "crates/ty_ide/src/all_symbols.rs",
+      "crates/ty_ide/src/code_action.rs",
+      "crates/ty_ide/src/docstring/document/preformatted.rs",
+      "crates/ty_ide/src/goto.rs",
+      "crates/ty_ide/src/hints.rs",
+      "crates/ty_ide/src/inlay_hints.rs",
+      "crates/ty_ide/src/lib.rs",
+      "crates/ty_ide/src/semantic_tokens.rs",
+      "crates/ty_ide/src/stub_mapping.rs",
+      "crates/ty_ide/src/symbols.rs",
+      "crates/ty_module_resolver/src/lib.rs",
+      "crates/ty_module_resolver/src/path.rs",
+      "crates/ty_module_resolver/src/resolve.rs",
+      "crates/ty_module_resolver/src/typeshed.rs",
+      "crates/ty_project/src/db.rs",
+      "crates/ty_project/src/lib.rs",
+      "crates/ty_project/src/metadata.rs",
+      "crates/ty_project/src/metadata/options.rs",
+      "crates/ty_project/src/metadata/pyproject.rs",
+      "crates/ty_project/src/metadata/python_version.rs",
+      "crates/ty_project/src/metadata/settings.rs",
+      "crates/ty_project/src/metadata/value.rs",
+      "crates/ty_project/src/walk.rs",
+      "crates/ty_project/src/watch.rs",
+      "crates/ty_project/src/watch/watcher.rs",
+      "crates/ty_python_core/src/builder.rs",
+      "crates/ty_python_core/src/builder/loop_bindings_visitor.rs",
+      "crates/ty_python_core/src/db.rs",
+      "crates/ty_python_core/src/definition.rs",
+      "crates/ty_python_core/src/frozen.rs",
+      "crates/ty_python_core/src/lib.rs",
+      "crates/ty_python_core/src/member.rs",
+      "crates/ty_python_core/src/place.rs",
+      "crates/ty_python_core/src/reachability_constraints.rs",
+      "crates/ty_python_core/src/scope.rs",
+      "crates/ty_python_core/src/symbol.rs",
+      "crates/ty_python_core/src/unpack.rs",
+      "crates/ty_python_core/src/use_def.rs",
+      "crates/ty_python_core/src/use_def/place_state.rs",
+      "crates/ty_python_semantic/src/db.rs",
+      "crates/ty_python_semantic/src/diagnostic/mod.rs",
+      "crates/ty_python_semantic/src/lib.rs",
+      "crates/ty_python_semantic/src/lint.rs",
+      "crates/ty_python_semantic/src/place.rs",
+      "crates/ty_python_semantic/src/reachability.rs",
+      "crates/ty_python_semantic/src/semantic_model.rs",
+      "crates/ty_python_semantic/src/suppression.rs",
+      "crates/ty_python_semantic/src/suppression/add_ignore.rs",
+      "crates/ty_python_semantic/src/types.rs",
+      "crates/ty_python_semantic/src/types/bool.rs",
+      "crates/ty_python_semantic/src/types/call/arguments.rs",
+      "crates/ty_python_semantic/src/types/call/bind.rs",
+      "crates/ty_python_semantic/src/types/callable.rs",
+      "crates/ty_python_semantic/src/types/class.rs",
+      "crates/ty_python_semantic/src/types/class/known.rs",
+      "crates/ty_python_semantic/src/types/class/named_tuple.rs",
+      "crates/ty_python_semantic/src/types/class/static_literal.rs",
+      "crates/ty_python_semantic/src/types/constraints.rs",
+      "crates/ty_python_semantic/src/types/cyclic.rs",
+      "crates/ty_python_semantic/src/types/dedicated/pydantic.rs",
+      "crates/ty_python_semantic/src/types/diagnostic.rs",
+      "crates/ty_python_semantic/src/types/display.rs",
+      "crates/ty_python_semantic/src/types/enums.rs",
+      "crates/ty_python_semantic/src/types/equality.rs",
+      "crates/ty_python_semantic/src/types/function.rs",
+      "crates/ty_python_semantic/src/types/generics.rs",
+      "crates/ty_python_semantic/src/types/ide_support.rs",
+      "crates/ty_python_semantic/src/types/infer.rs",
+      "crates/ty_python_semantic/src/types/infer/builder.rs",
+      "crates/ty_python_semantic/src/types/infer/builder/final_attribute.rs",
+      "crates/ty_python_semantic/src/types/infer/builder/subscript.rs",
+      "crates/ty_python_semantic/src/types/infer/builder/type_expression.rs",
+      "crates/ty_python_semantic/src/types/instance.rs",
+      "crates/ty_python_semantic/src/types/known_instance.rs",
+      "crates/ty_python_semantic/src/types/list_members.rs",
+      "crates/ty_python_semantic/src/types/match_pattern.rs",
+      "crates/ty_python_semantic/src/types/mro.rs",
+      "crates/ty_python_semantic/src/types/newtype.rs",
+      "crates/ty_python_semantic/src/types/property_tests/type_generation.rs",
+      "crates/ty_python_semantic/src/types/protocol_class.rs",
+      "crates/ty_python_semantic/src/types/relation.rs",
+      "crates/ty_python_semantic/src/types/set_theoretic.rs",
+      "crates/ty_python_semantic/src/types/set_theoretic/builder.rs",
+      "crates/ty_python_semantic/src/types/signatures.rs",
+      "crates/ty_python_semantic/src/types/special_form.rs",
+      "crates/ty_python_semantic/src/types/subclass_of.rs",
+      "crates/ty_python_semantic/src/types/subscript.rs",
+      "crates/ty_python_semantic/src/types/tuple.rs",
+      "crates/ty_python_semantic/src/types/type_alias.rs",
+      "crates/ty_python_semantic/src/types/typed_dict.rs",
+      "crates/ty_python_semantic/src/types/typevar.rs",
+      "crates/ty_python_semantic/src/types/unpacker.rs",
+      "crates/ty_python_semantic/src/types/visitor.rs",
+      "crates/ty_server/src/capabilities.rs",
+      "crates/ty_server/src/document/notebook.rs",
+      "crates/ty_server/src/document/range.rs",
+      "crates/ty_server/src/document/text_document.rs",
+      "crates/ty_server/src/lib.rs",
+      "crates/ty_server/src/server/api.rs",
+      "crates/ty_server/src/server/schedule/thread/pool.rs",
+      "crates/ty_server/src/session.rs",
+      "crates/ty_server/src/session/client.rs",
+      "crates/ty_server/src/session/index.rs",
+      "crates/ty_server/src/session/options.rs",
+      "crates/ty_server/src/system.rs",
+      "crates/ty_site_packages/src/lib.rs",
+      "crates/ty_test/src/config.rs"
+    ],
+    "parents": [
+      "2272478c067945096c34350b20d0bfc41d356d3c"
+    ],
+    "rev": "6cfeb8aa07306cf06d7ab552d4190a5d24b6ff8d",
+    "subject": "Narrow internal visibility with Hawk (#27339)",
+    "slug": "astral-sh/ruff",
+    "id": "6cfeb8aa0730"
+  },
+  "97b2bd79ae30": {
+    "files": [
+      "crates/ruff_python_stdlib/src/path.rs",
+      "crates/ruff_python_stdlib/src/str.rs"
+    ],
+    "parents": [
+      "6cfeb8aa07306cf06d7ab552d4190a5d24b6ff8d"
+    ],
+    "rev": "97b2bd79ae30f2ee41ab7938833c7d37322fc463",
+    "subject": "Remove unused APIs from ruff_python_stdlib",
+    "slug": "astral-sh/ruff",
+    "id": "97b2bd79ae30"
+  },
+  "89dd9d7445cc": {
+    "files": [
+      "crates/ruff_python_stdlib/src/str.rs"
+    ],
+    "parents": [
+      "97b2bd79ae30f2ee41ab7938833c7d37322fc463"
+    ],
+    "rev": "89dd9d7445cc4e4752cab203a03485a0ebd6ba0a",
+    "subject": "Restore uppercase string helper",
+    "slug": "astral-sh/ruff",
+    "id": "89dd9d7445cc"
+  },
+  "2427": {
+    "files": [
+      ".github/workflows/build-binaries.yml",
+      ".github/workflows/check-release.yml",
+      "crates/serc/src/compiler.rs",
+      "crates/serc/src/compiler/expression.rs",
+      "crates/serc/src/compiler/orchestration.rs",
+      "crates/serc/src/compiler/scope.rs",
+      "crates/serc/src/compiler/source.rs",
+      "crates/serc/src/compiler/statement.rs",
+      "crates/serc/src/compiler/symbol.rs",
+      "scripts/optimize-linux-wheel.py"
+    ],
+    "parents": [
+      "b57c94f27ebd181238f59e8db1f1b010f4c9635c"
+    ],
+    "rev": "1b15ce1cba1d5a0045ac7303b8797102f807e57c",
+    "subject": "Reduce compiler lookups and optimize Linux x86-64 code layout (#2427)",
+    "slug": "astral-experiments/serc",
+    "id": "2427"
+  },
+  "788b9d7bf6e37f735647b7f84b556c2a807df4d8": {
+    "files": [
+      "codex-rs/cli/src/doctor.rs",
+      "codex-rs/terminal-detection/src/lib.rs",
+      "codex-rs/terminal-detection/src/terminal_tests.rs",
+      "codex-rs/tui/src/local_settings.rs",
+      "codex-rs/tui/src/markdown_render/web_links.rs",
+      "codex-rs/tui/src/markdown_render/web_links_tests.rs",
+      "codex-rs/tui/src/pets/image_protocol.rs",
+      "codex-rs/tui/src/resize_reflow_cap.rs",
+      "codex-rs/tui/src/startup_orchestration.rs"
+    ],
+    "parents": [
+      "5e769a1cdae3fd93efd5e7b9df71e39efb2223ab"
+    ],
+    "rev": "788b9d7bf6e37f735647b7f84b556c2a807df4d8",
+    "subject": "Recognize Rex terminals and enable Kitty graphics for pets (#58270)",
+    "slug": "openai/codex",
+    "id": "788b9d7bf6e37f735647b7f84b556c2a807df4d8"
+  },
+  "586bd4b891fab95ad3abf9ff57e38746c63d7499": {
+    "files": [
+      "codex-rs/cli/src/doctor.rs",
+      "codex-rs/terminal-detection/src/lib.rs",
+      "codex-rs/terminal-detection/src/terminal_tests.rs",
+      "codex-rs/tui/src/local_settings.rs",
+      "codex-rs/tui/src/markdown_render/web_links.rs",
+      "codex-rs/tui/src/markdown_render/web_links_tests.rs",
+      "codex-rs/tui/src/pets/image_protocol.rs",
+      "codex-rs/tui/src/resize_reflow_cap.rs",
+      "codex-rs/tui/src/startup_orchestration.rs"
+    ],
+    "parents": [
+      "a0436d69ffd9a6d943d9b56175ba2968c5e698af"
+    ],
+    "rev": "586bd4b891fab95ad3abf9ff57e38746c63d7499",
+    "subject": "Support the Orca integrated terminal (#63013)",
+    "slug": "openai/codex",
+    "id": "586bd4b891fab95ad3abf9ff57e38746c63d7499"
+  }
+}
