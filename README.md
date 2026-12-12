@@ -5,23 +5,23 @@
 
 An experimental fork of the Rust toolchain, designed for fast, highly parallel local development.
 
-Comparing Ohm 1.100.0-15 to upstream Rust, end-to-end development is around 2.36× faster:
+Comparing Ohm 1.100.0-16 to upstream Rust, end-to-end development is around 2.36× faster:
 
 <!-- benchmark:sessions -->
 
 | Scope                                      | Rust 1.100.0 | Ohm      | Time saved |
 | ------------------------------------------ | ------------ | -------- | ---------- |
-| Ruff session                               | 437.56 s     | 168.40 s | 61.51%     |
-| uv session                                 | 144.40 s     | 65.74 s  | 54.47%     |
-| Codex session                              | 564.56 s     | 228.20 s | 59.58%     |
-| ty session                                 | 285.87 s     | 143.66 s | 49.75%     |
-| All sessions                               | 1,432.38 s   | 606.01 s | 57.69%     |
-| `cargo check`                              | 156.09 s     | 42.75 s  | 72.61%     |
-| `cargo test`, `cargo nextest`, `just test` | 846.86 s     | 413.07 s | 51.22%     |
-| `cargo clippy`                             | 380.27 s     | 126.82 s | 66.65%     |
-| `cargo fmt`                                | 15.02 s      | 4.61 s   | 69.28%     |
-| Other commands                             | 31.18 s      | 15.72 s  | 49.59%     |
-| All commands                               | 1,429.42 s   | 602.97 s | 57.82%     |
+| Ruff session                               | 559.54 s     | 220.48 s | 60.60%     |
+| uv session                                 | 189.39 s     | 87.28 s  | 53.92%     |
+| Codex session                              | 681.48 s     | 273.94 s | 59.80%     |
+| ty session                                 | 372.59 s     | 181.35 s | 51.33%     |
+| All sessions                               | 1,803.01 s   | 763.05 s | 57.68%     |
+| `cargo check`                              | 189.13 s     | 49.16 s  | 74.01%     |
+| `cargo test`, `cargo nextest`, `just test` | 1,059.46 s   | 523.79 s | 50.56%     |
+| `cargo clippy`                             | 493.65 s     | 160.94 s | 67.40%     |
+| `cargo fmt`                                | 20.07 s      | 5.79 s   | 71.15%     |
+| Other commands                             | 37.22 s      | 19.62 s  | 47.28%     |
+| All commands                               | 1,799.53 s   | 759.30 s | 57.81%     |
 
 <!-- /benchmark:sessions -->
 
@@ -71,7 +71,7 @@ To install an exact version:
 
 ```console
 curl --proto '=https' --tlsv1.2 -LsSf \
-  https://labs.astral.sh/ohm/releases/ohm-1.100.0-15/install.sh | sh
+  https://labs.astral.sh/ohm/releases/ohm-1.100.0-16/install.sh | sh
 ```
 
 Each Ohm release targets a specific upstream Rust release. When a Rust version becomes available,
@@ -91,7 +91,7 @@ cargo +ohm fmt
 ```
 
 Exact toolchain names have the form `ohm-<rust-version>-<ohm-revision>`.
-For example, `cargo +ohm-1.100.0-15 test` selects that installed revision.
+For example, `cargo +ohm-1.100.0-16 test` selects that installed revision.
 
 Ohm enables dependency-aware rebuild reduction, cached relinking, parallel compiler frontends,
 and reuse of previously built registry and workspace dependencies by default.
@@ -169,23 +169,23 @@ See the [benchmark guide](BENCHMARKS.md) for details.
 
 <!-- benchmark:developer-workflows -->
 
-| Project | Workflow                          | Rust 1.100.0 | Ohm 1.100.0-15 | Time saved |
+| Project | Workflow                          | Rust 1.100.0 | Ohm 1.100.0-16 | Time saved |
 | ------- | --------------------------------- | ------------ | -------------- | ---------- |
-| Ruff/ty | Edit → focused test               | 17.04 s      | 10.68 s        | 37.31%     |
-| Ruff/ty | Edit dependency → downstream test | 13.56 s      | 9.10 s         | 32.94%     |
-| Ruff/ty | Edit → check → test → check       | 20.27 s      | 15.30 s        | 24.51%     |
-| Ruff/ty | Check → build → check             | 74.45 s      | 41.82 s        | 43.82%     |
-| Ruff/ty | Edit → fmt → clippy → test        | 25.16 s      | 17.00 s        | 32.43%     |
-| uv      | Edit → focused test               | 18.93 s      | 7.34 s         | 61.25%     |
-| uv      | Edit dependency → downstream test | 20.93 s      | 2.52 s         | 87.94%     |
-| uv      | Edit → check → test → check       | 24.68 s      | 8.75 s         | 64.53%     |
-| uv      | Check → build → check             | 124.07 s     | 56.17 s        | 54.72%     |
-| uv      | Edit → fmt → clippy → test        | 28.52 s      | 12.53 s        | 56.08%     |
-| Codex   | Edit → focused test               | 36.74 s      | 20.24 s        | 44.91%     |
-| Codex   | Edit dependency → downstream test | 53.05 s      | 3.66 s         | 93.10%     |
-| Codex   | Edit → check → test → check       | 37.70 s      | 18.70 s        | 50.39%     |
-| Codex   | Check → build → check             | 166.00 s     | 88.89 s        | 46.45%     |
-| Codex   | Edit → fmt → clippy → test        | 35.99 s      | 21.25 s        | 40.95%     |
+| Ruff/ty | Edit → focused test               | 19.97 s      | 14.14 s        | 29.19%     |
+| Ruff/ty | Edit dependency → downstream test | 19.28 s      | 13.64 s        | 29.25%     |
+| Ruff/ty | Edit → check → test → check       | 28.05 s      | 20.73 s        | 26.08%     |
+| Ruff/ty | Check → build → check             | 109.14 s     | 57.84 s        | 47.01%     |
+| Ruff/ty | Edit → fmt → clippy → test        | 33.90 s      | 20.81 s        | 38.61%     |
+| uv      | Edit → focused test               | 29.88 s      | 12.22 s        | 59.11%     |
+| uv      | Edit dependency → downstream test | 29.15 s      | 5.22 s         | 82.08%     |
+| uv      | Edit → check → test → check       | 29.04 s      | 14.15 s        | 51.25%     |
+| uv      | Check → build → check             | 164.00 s     | 72.02 s        | 56.08%     |
+| uv      | Edit → fmt → clippy → test        | 35.93 s      | 21.31 s        | 40.70%     |
+| Codex   | Edit → focused test               | 33.32 s      | 19.82 s        | 40.50%     |
+| Codex   | Edit dependency → downstream test | 95.70 s      | 6.90 s         | 92.79%     |
+| Codex   | Edit → check → test → check       | 60.47 s      | 38.90 s        | 35.68%     |
+| Codex   | Check → build → check             | 197.08 s     | 108.99 s       | 44.70%     |
+| Codex   | Edit → fmt → clippy → test        | 60.95 s      | 33.26 s        | 45.43%     |
 
 <!-- /benchmark:developer-workflows -->
 
@@ -193,14 +193,14 @@ See the [benchmark guide](BENCHMARKS.md) for details.
 
 <!-- benchmark:direct -->
 
-| Project | Workflow               | Edited crate | Rust 1.100.0 | Ohm 1.100.0-15 | Speedup |
+| Project | Workflow               | Edited crate | Rust 1.100.0 | Ohm 1.100.0-16 | Speedup |
 | ------- | ---------------------- | ------------ | ------------ | -------------- | ------- |
-| uv      | `cargo check`          | `uv`         | 2.40 s       | 1.67 s         | 1.43×   |
-| uv      | `cargo clippy`         | `uv`         | 2.96 s       | 2.05 s         | 1.44×   |
-| uv      | `cargo test --test it` | `uv`         | 19.57 s      | 7.74 s         | 2.53×   |
-| Codex   | `cargo check`          | `codex-core` | 4.66 s       | 3.87 s         | 1.20×   |
-| Codex   | `just clippy`          | `codex-core` | 17.35 s      | 12.35 s        | 1.40×   |
-| Codex   | `just test`            | `codex-core` | 25.42 s      | 16.24 s        | 1.57×   |
+| uv      | `cargo check`          | `uv`         | 2.62 s       | 1.74 s         | 1.51×   |
+| uv      | `cargo clippy`         | `uv`         | 4.23 s       | 3.01 s         | 1.41×   |
+| uv      | `cargo test --test it` | `uv`         | 21.80 s      | 8.36 s         | 2.61×   |
+| Codex   | `cargo check`          | `codex-core` | 7.22 s       | 5.87 s         | 1.23×   |
+| Codex   | `just clippy`          | `codex-core` | 33.98 s      | 25.59 s        | 1.33×   |
+| Codex   | `just test`            | `codex-core` | 48.06 s      | 28.08 s        | 1.71×   |
 
 <!-- /benchmark:direct -->
 
@@ -209,14 +209,14 @@ avoid rebuilding unchanged dependents:
 
 <!-- benchmark:dependency -->
 
-| Project | Workflow               | Edited dependency    | Rust 1.100.0 | Ohm 1.100.0-15 | Speedup |
+| Project | Workflow               | Edited dependency    | Rust 1.100.0 | Ohm 1.100.0-16 | Speedup |
 | ------- | ---------------------- | -------------------- | ------------ | -------------- | ------- |
-| uv      | `cargo check`          | `uv-normalize`       | 10.46 s      | 0.48 s         | 21.58×  |
-| uv      | `cargo clippy`         | `uv-normalize`       | 13.02 s      | 0.59 s         | 22.24×  |
-| uv      | `cargo test --test it` | `uv-normalize`       | 21.96 s      | 2.20 s         | 9.96×   |
-| Codex   | `cargo check`          | `codex-utils-string` | 19.19 s      | 0.88 s         | 21.75×  |
-| Codex   | `just clippy`          | `codex-utils-string` | 38.34 s      | 1.19 s         | 32.28×  |
-| Codex   | `just test`            | `codex-utils-string` | 47.86 s      | 3.27 s         | 14.63×  |
+| uv      | `cargo check`          | `uv-normalize`       | 11.53 s      | 0.56 s         | 20.68×  |
+| uv      | `cargo clippy`         | `uv-normalize`       | 17.40 s      | 0.84 s         | 20.71×  |
+| uv      | `cargo test --test it` | `uv-normalize`       | 28.57 s      | 2.86 s         | 9.97×   |
+| Codex   | `cargo check`          | `codex-utils-string` | 37.61 s      | 2.06 s         | 18.29×  |
+| Codex   | `just clippy`          | `codex-utils-string` | 69.83 s      | 2.27 s         | 30.78×  |
+| Codex   | `just test`            | `codex-utils-string` | 107.27 s     | 7.16 s         | 14.99×  |
 
 <!-- /benchmark:dependency -->
 
@@ -226,15 +226,15 @@ avoid rebuilding unchanged dependents:
 
 | Project | Workflow                 | Package              | Rust 1.100.0 | Ohm     | Speedup |
 | ------- | ------------------------ | -------------------- | ------------ | ------- | ------- |
-| uv      | Check after build        | `uv`                 | 56.38 s      | 9.35 s  | 6.03×   |
-| uv      | Shared-worktree build    | `uv-normalize`       | 6.90 s       | 0.46 s  | 14.85×  |
-| Codex   | Check after build        | `codex-core`         | 102.53 s     | 24.60 s | 4.17×   |
-| Codex   | No-op formatting         | Workspace            | 10.50 s      | 0.18 s  | 58.91×  |
-| Codex   | Formatting after an edit | `codex-core`         | 10.28 s      | 0.29 s  | 35.49×  |
-| Codex   | Shared-worktree build    | `codex-utils-string` | 2.71 s       | 0.57 s  | 4.79×   |
-| ty      | Worktree startup (ext4)  | `ty_python_semantic` | 96.90 s      | 46.99 s | 2.06×   |
-| ty      | Worktree startup (Btrfs) | `ty_python_semantic` | 106.20 s     | 50.69 s | 2.09×   |
-| Ruff    | Doctests                 | Selected crates      | 16.307 s     | 1.905 s | 8.56×   |
+| uv      | Check after build        | `uv`                 | 74.14 s      | 15.94 s | 4.65×   |
+| uv      | Shared-worktree build    | `uv-normalize`       | 9.39 s       | 0.59 s  | 15.94×  |
+| Codex   | Check after build        | `codex-core`         | 207.06 s     | 43.20 s | 4.79×   |
+| Codex   | No-op formatting         | Workspace            | 13.15 s      | 0.21 s  | 62.90×  |
+| Codex   | Formatting after an edit | `codex-core`         | 14.55 s      | 0.39 s  | 37.53×  |
+| Codex   | Shared-worktree build    | `codex-utils-string` | 4.89 s       | 0.85 s  | 5.77×   |
+| ty      | Worktree startup (ext4)  | `ty_python_semantic` | 125.34 s     | 62.50 s | 2.01×   |
+| ty      | Worktree startup (Btrfs) | `ty_python_semantic` | 134.83 s     | 63.40 s | 2.13×   |
+| Ruff    | Doctests                 | Selected crates      | 20.384 s     | 2.272 s | 8.97×   |
 
 <!-- /benchmark:features -->
 
