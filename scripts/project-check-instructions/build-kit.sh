@@ -13,12 +13,12 @@ base=9f23753819582f3366fdfb3c32902ef1ec0a827f
 host=x86_64-unknown-linux-gnu
 test "$(git rev-parse HEAD)" = "$base"
 if [[ -s "$RUNNER_TEMP/parent.patch" ]]; then
-  git apply --include='compiler/*' "$RUNNER_TEMP/parent.patch"
+  git apply --include='compiler/*' --include='library/proc_macro/src/bridge/*' "$RUNNER_TEMP/parent.patch"
 fi
 if [[ -n "${COMPILER_REF:-}" && "$COMPILER_REF" != "$base" ]]; then
   [[ "$COMPILER_REF" =~ ^[0-9a-f]{40}$ ]]
   git cat-file -e "$COMPILER_REF^{commit}" || git fetch --no-tags origin "$COMPILER_REF"
-  git diff --binary "$base" "$COMPILER_REF" -- compiler > "$RUNNER_TEMP/commit.patch"
+  git diff --binary "$base" "$COMPILER_REF" -- compiler library/proc_macro/src/bridge > "$RUNNER_TEMP/commit.patch"
   if [[ -s "$RUNNER_TEMP/commit.patch" ]]; then
     git apply "$RUNNER_TEMP/commit.patch"
   fi
@@ -30,14 +30,14 @@ if [[ -n "${EXPERIMENT_PATCH:-}" ]]; then
     printf '%s' "$EXPERIMENT_PATCH" | base64 -d | gzip -dc > "$RUNNER_TEMP/experiment.patch"
   fi
   sha256sum "$RUNNER_TEMP/experiment.patch"
-  git apply --include='compiler/*' "$RUNNER_TEMP/experiment.patch"
+  git apply --include='compiler/*' --include='library/proc_macro/src/bridge/*' "$RUNNER_TEMP/experiment.patch"
 fi
 unset EXPERIMENT_PATCH
 git submodule update --init --depth 1 library/backtrace
 kit="$RUNNER_TEMP/kits/$role"
 mkdir -p "$kit/bin" "$kit/lib/rustlib/$host" "$RUNNER_TEMP/packages"
 git add -N --ignore-removal compiler
-git diff --full-index --binary -- compiler > "$kit/compiler.patch"
+git diff --full-index --binary -- compiler library/proc_macro/src/bridge > "$kit/compiler.patch"
 git rev-parse HEAD > "$kit/revision"
 cat > bootstrap.toml <<'TOML'
 profile = "compiler"
