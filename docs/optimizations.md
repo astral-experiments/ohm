@@ -1,6 +1,6 @@
 # Optimizations
 
-Ohm 1.100.0-15 builds on Rust 1.100.0 and LLVM 23.1.5. It includes the following changes to Rust, Cargo, LLVM, Clippy, and rustfmt.
+Ohm 1.100.0-17 builds on Rust 1.100.0 and LLVM 23.1.5. It includes the following changes to Rust, Cargo, LLVM, Clippy, and rustfmt.
 
 ## Cargo and builds
 
@@ -29,6 +29,13 @@ location used by a caller still invalidates the cached metadata. If a procedural
 source span from another crate, Cargo reruns the affected compiler unit on subsequent builds. The
 interface hash also covers reachable types and traits, macro aliases, documentation links, and
 source locations that callers can observe.
+Rustc can hash private method declarations for Clippy without including private helper types.
+It still follows opaque return types, including those of async methods.
+
+When a selected library supplies metadata only to binaries, moving a declaration in the library
+need not trigger another check of those binaries. For a final, non-test binary check, Cargo can
+reuse the result after a build script runs if its output, generated files and other inputs match.
+If a dependency needs rebuilding, Cargo can verify local files once, after it finishes.
 
 In a uv benchmark, we made a private change to uv's JSON parser in `uv-pypi-types`, then checked the
 dependent `uv-client` crate, which took a median of 4.93 seconds without public API hashing and 2.16
@@ -46,6 +53,10 @@ See:
 - [Cargo #717](https://github.com/astral-experiments/ohm-cargo/pull/717)
 - [Cargo #720](https://github.com/astral-experiments/ohm-cargo/pull/720)
 - [Cargo #722](https://github.com/astral-experiments/ohm-cargo/pull/722)
+- [Rust #854](https://github.com/astral-experiments/ohm-rust/pull/854)
+- [Cargo #849](https://github.com/astral-experiments/ohm-cargo/pull/849)
+- [Cargo #850](https://github.com/astral-experiments/ohm-cargo/pull/850)
+- [Cargo #851](https://github.com/astral-experiments/ohm-cargo/pull/851)
 
 ### 2. Relink executables without recompiling them
 
@@ -73,6 +84,7 @@ Custom linkers must also declare files they read through the build script. Cargo
 times to decide when to rerun the script and checks recorded link inputs before reusing an
 executable. If it cannot establish the inputs, it runs the linker again. For example, an unchanged
 executable can skip the linker, while replacing a declared static archive makes Cargo relink it.
+Cargo also tracks watched paths that disappear, reappear, or resolve to another file or directory.
 
 This helps most when an edit to a dependency would otherwise force an expensive executable or test
 binary to recompile.
@@ -83,7 +95,7 @@ existing compiled code. The resulting executable includes the fix even though Oh
 the linter's own code.
 
 In a release benchmark, we changed a dependency, then rebuilt and ran a uv integration test. The median
-time for the command fell from 21.96 to 2.20 seconds.
+time for the command fell from 24.36 to 2.41 seconds.
 
 See:
 
@@ -97,6 +109,11 @@ See:
 - [Cargo #778](https://github.com/astral-experiments/ohm-cargo/pull/778)
 - [Cargo #779](https://github.com/astral-experiments/ohm-cargo/pull/779)
 - [Cargo #816](https://github.com/astral-experiments/ohm-cargo/pull/816)
+- [Cargo #829](https://github.com/astral-experiments/ohm-cargo/pull/829)
+- [Cargo #830](https://github.com/astral-experiments/ohm-cargo/pull/830)
+- [Cargo #831](https://github.com/astral-experiments/ohm-cargo/pull/831)
+- [Cargo #832](https://github.com/astral-experiments/ohm-cargo/pull/832)
+- [Cargo #834](https://github.com/astral-experiments/ohm-cargo/pull/834)
 
 ### 3. Reuse builds during checks
 
@@ -127,8 +144,8 @@ other target needs it. Checking a dependent later can require another compilatio
 only read diagnostics can opt into `-Zohm-terminal-checks=diagnostics`, which may report an empty
 `filenames` array. Leave this setting off if another tool reads the metadata file.
 
-In the release benchmarks, we built each project and then timed a check. The uv check took 56.38
-seconds with stock Rust and 9.35 seconds with Ohm; the Codex check took 102.53 and 24.60 seconds,
+In the release benchmarks, we built each project and then timed a check. The uv check took 75.16
+seconds with stock Rust and 12.36 seconds with Ohm. The Codex check took 139.31 and 31.42 seconds,
 respectively.
 
 In a Linux uv experiment, reusing native dependencies reduced the median time for the first check
@@ -194,8 +211,8 @@ As long as each has its own target directory, Cargo keeps their intermediate fil
 worktree's build scripts get their own `OUT_DIR`, and running `cargo clean` in one worktree
 preserves the other's files.
 
-In the release benchmarks, building uv's `uv-normalize` in a second worktree took 6.90 seconds with
-stock Rust and 0.46 seconds with Ohm. Building Codex's `codex-utils-string` took 2.71 and 0.57
+In the release benchmarks, building uv's `uv-normalize` in a second worktree took 9.29 seconds with
+stock Rust and 0.56 seconds with Ohm. Building Codex's `codex-utils-string` took 4.17 and 0.62
 seconds, respectively.
 
 See:
@@ -454,15 +471,25 @@ Cargo can reuse the selected versions after edits confined to trailing profile t
 Rust and Clippy lint tables, while still applying the new settings. Cargo can also reuse validated
 package and feature selections for the current command, and keeps two recent resolutions for branch
 switches. Changes to the selected roots or features invalidate the affected selection.
+For Git patches, Cargo verifies the locked versions, revisions and dependency edges before
+reusing a selection. A version mismatch forces a fresh resolution, even at the same commit.
 
 For example, fixing a bug in `parse_number` leaves the workspace's dependency versions unchanged.
 The next check can reuse the saved resolution. Adding a dependency to `Cargo.toml` invalidates it,
 so Cargo resolves the dependencies again.
 
+Cargo stores lockfile dependencies as compact lists until it needs the full graph. It indexes
+workspace members, collects package IDs once per selection, and shares dependency lists across
+scheduling and fingerprint checks. On Unix, it can reuse the text of some manifest warnings while
+still evaluating each lint.
+Cargo borrows fields from v4 lockfiles it generates and shares inherited lint flags across members.
+
 Cargo shares inherited dependency declarations across workspace members. On Unix, it also caches
 parsed registry manifests in Cargo home. If two projects use the same published crate, the second
 can reuse the manifest parsed by the first. Cargo checks that the contents and parser version
 match. On a cache miss, it parses the TOML and reports errors against the original file.
+For published crates that list their targets explicitly, Cargo can also reuse validated build
+settings and load custom metadata on demand.
 
 Ohm avoids repeated filesystem checks and skips work the command doesn't need, such as initializing
 Git or generating a software bill of materials. On Unix, when Cargo needs at least 128 uncached
@@ -471,6 +498,9 @@ up to four of the build's job slots and releases them before running compilers o
 
 Rustc hashes each input using its original filename. If two Unix filenames have an ambiguous
 spelling in a dependency file, rustc omits the ambiguous checksum rather than using the wrong input.
+Cargo checks the contents of compiler argument files such as `@flags` before reusing a result.
+It puts compiler options before `--` and honors `--crate-version` in rustdoc argument files.
+Rustc and rustdoc combine repeated `--remap-path-scope` options.
 
 Cargo also avoids parsing the same registry URL for every package in a lockfile, copying workspace
 lint tables that a member does not inherit, and scanning explicit workspace members when there are
@@ -494,6 +524,22 @@ See:
 - [Cargo #785](https://github.com/astral-experiments/ohm-cargo/pull/785)
 - [Cargo #773](https://github.com/astral-experiments/ohm-cargo/pull/773)
 - [Rust #739](https://github.com/astral-experiments/ohm-rust/pull/739)
+- [Cargo #823](https://github.com/astral-experiments/ohm-cargo/pull/823)
+- [Cargo #824](https://github.com/astral-experiments/ohm-cargo/pull/824)
+- [Cargo #825](https://github.com/astral-experiments/ohm-cargo/pull/825)
+- [Cargo #826](https://github.com/astral-experiments/ohm-cargo/pull/826)
+- [Cargo #827](https://github.com/astral-experiments/ohm-cargo/pull/827)
+- [Cargo #833](https://github.com/astral-experiments/ohm-cargo/pull/833)
+- [Cargo #841](https://github.com/astral-experiments/ohm-cargo/pull/841)
+- [Cargo #842](https://github.com/astral-experiments/ohm-cargo/pull/842)
+- [Cargo #843](https://github.com/astral-experiments/ohm-cargo/pull/843)
+- [Cargo #844](https://github.com/astral-experiments/ohm-cargo/pull/844)
+- [Cargo #845](https://github.com/astral-experiments/ohm-cargo/pull/845)
+- [Cargo #846](https://github.com/astral-experiments/ohm-cargo/pull/846)
+- [Cargo #847](https://github.com/astral-experiments/ohm-cargo/pull/847)
+- [Cargo #848](https://github.com/astral-experiments/ohm-cargo/pull/848)
+- [Cargo #852](https://github.com/astral-experiments/ohm-cargo/pull/852)
+- [Rust #848](https://github.com/astral-experiments/ohm-rust/pull/848)
 
 ### 16. Cache unchanged ThinLTO objects
 
@@ -533,12 +579,17 @@ to disable the cache. Ohm validates the files rustfmt read, including runtime li
 falls back to a full pass when inputs change concurrently or it cannot verify the module graph.
 When manifest and source edits affect only some targets, it can check those targets separately.
 
+For `cargo fmt --check`, the wrapper distinguishes the check flag from option values such as
+a file named `--check`. It inserts the flag before rustfmt's end-of-options marker (`--`).
+It preserves `fmt` as a package name, reports invalid UTF-8 and recognizes grouped flags like
+`-ql`. If a signal interrupts a help, version or configuration request, the command fails.
+
 Ohm also reduces filesystem and parsing work during formatting. For example, on Linux it can resolve
 eligible paths with a single filesystem lookup, and it can skip scanning for comments when the text
 contains no `/` character.
 
-In the Codex benchmark, checking formatting on unchanged sources took 10.50 seconds with
-stock Rust and 0.18 seconds with Ohm. After an edit, it took 10.28 and 0.29 seconds, respectively.
+In the Codex benchmark, checking formatting on unchanged sources took 12.94 seconds with
+stock Rust and 0.20 seconds with Ohm. After an edit, it took 13.23 and 0.34 seconds, respectively.
 Ohm's formatting cache was already warm in both cases. Filling the cache can make a first run slower.
 
 See:
@@ -550,6 +601,12 @@ See:
 - [rustfmt #126](https://github.com/astral-experiments/ohm-rustfmt/pull/126)
 - [rustfmt #134](https://github.com/astral-experiments/ohm-rustfmt/pull/134)
 - [rustfmt #133](https://github.com/astral-experiments/ohm-rustfmt/pull/133)
+- [rustfmt #135](https://github.com/astral-experiments/ohm-rustfmt/pull/135)
+- [rustfmt #136](https://github.com/astral-experiments/ohm-rustfmt/pull/136)
+- [rustfmt #137](https://github.com/astral-experiments/ohm-rustfmt/pull/137)
+- [rustfmt #138](https://github.com/astral-experiments/ohm-rustfmt/pull/138)
+- [rustfmt #139](https://github.com/astral-experiments/ohm-rustfmt/pull/139)
+- [rustfmt #140](https://github.com/astral-experiments/ohm-rustfmt/pull/140)
 
 ## Rust compiler
 
@@ -624,10 +681,21 @@ supported symbol references change. It updates the applicable runtime and debug 
 and recompiles when the input, settings, or mapping cannot be verified. Cache misses and eviction
 add work, and retaining objects across branches uses disk space.
 
+Rustc and LLVM can verify caller locations and debug lines from one record and reuse the updated
+object on the next edit. Adding an enum variant can also leave an object reusable if the code only
+tests whether an optional value is `None`.
+On x86-64 Linux, LLVM can retarget a call when only a generic method’s `impl` number changes.
+With line tables only, it can also update references to a renamed hidden static. It verifies
+each affected relocation.
+
 Rustc tracks which fields, methods, and trait implementations each query reads, so unrelated edits
 can leave type and borrow checking reusable. It can restore parsed syntax for unchanged modules,
 validate completed checks across compatible dependency updates, and refresh library metadata after
 checking its inputs. Failed verification falls back to ordinary compilation.
+For example, moving a sibling field need not invalidate the result of type checking `packet.data`.
+Rustc hashes the layout of a type without the seed used to randomize it. It recomputes
+randomized layouts on each incremental build. Callers can also share the result of a successful
+global trait check, including any outstanding lifetime obligations.
 
 Ohm also reuses part of the metadata it has already encoded when its inputs have not changed. This
 includes source-written exported macros when their text and source locations match. Generated macros
@@ -675,6 +743,16 @@ See:
 - [Rust #801](https://github.com/astral-experiments/ohm-rust/pull/801)
 - [Rust #803](https://github.com/astral-experiments/ohm-rust/pull/803)
 - [Rust #781](https://github.com/astral-experiments/ohm-rust/pull/781)
+- [Rust #836](https://github.com/astral-experiments/ohm-rust/pull/836)
+- [Rust #837](https://github.com/astral-experiments/ohm-rust/pull/837)
+- [Rust #839](https://github.com/astral-experiments/ohm-rust/pull/839)
+- [LLVM #101](https://github.com/astral-experiments/ohm-llvm/pull/101)
+- [LLVM #103](https://github.com/astral-experiments/ohm-llvm/pull/103)
+- [LLVM #104](https://github.com/astral-experiments/ohm-llvm/pull/104)
+- [LLVM #107](https://github.com/astral-experiments/ohm-llvm/pull/107)
+- [LLVM #108](https://github.com/astral-experiments/ohm-llvm/pull/108)
+- [Rust #850](https://github.com/astral-experiments/ohm-rust/pull/850)
+- [Rust #851](https://github.com/astral-experiments/ohm-rust/pull/851)
 
 ### 21. Reuse async code after it moves
 
@@ -689,6 +767,8 @@ to restore those locations.
 For example, adding a comment above an unchanged async function shifts its line numbers. Ohm keeps
 those source locations separate from the layout of the function's saved state, so the line shift
 alone need not invalidate compiler work that depends only on that layout.
+For `.await`, moving the start of a generated temporary need not invalidate a check if the awaited
+expression, suspension point and saved state stay the same.
 
 In a uv benchmark with full debug information, development commands that exercised Python
 version files took a total of 140.81 seconds before this change and 123.25 seconds after it. A
@@ -697,6 +777,7 @@ separate benchmark of uv's PyPI JSON parsing was essentially unchanged.
 See:
 
 - [Rust #719](https://github.com/astral-experiments/ohm-rust/pull/719)
+- [Rust #840](https://github.com/astral-experiments/ohm-rust/pull/840)
 
 ### 22. Reduce repeated compiler work
 
@@ -730,6 +811,8 @@ build without updating a separate count at every edge.
 Rustc records tool prefixes when registering lint names, so it can identify a missing tool with one
 lookup. When linking a test binary, it can skip decoding a dependency's generic export list if the
 crate's metadata shows that the list has no symbols requiring special treatment.
+Rustc decodes each source span once when hashing a native metadata location. LLVM can batch
+updates to a register's live range when it contains many disjoint intervals.
 
 Every generated Rust test imports the `test` crate. Once rustc has resolved that name, it can
 reuse the result for the remaining tests in the same compilation.
@@ -737,11 +820,16 @@ reuse the result for the remaining tests in the same compilation.
 Compiler workers allocate caches for trait bounds and function signatures on first use. A query
 can also reuse the buffer that an earlier query used to record its dependencies. Keeping those
 buffers available saves allocations but can increase memory use.
+Rustc appends procedural macro tokens in batches, reserving space once per batch.
 
 Rustc can lower eligible large literal tables as a single checked constant, and LLVM can share
 repeated function bodies or lower suitable string comparisons to a table lookup. With
 `CARGO_UNSTABLE_OHM_FOCUSED_TESTS=true`, an exact test filter can produce a runner for the selected
 test. This setting is opt-in.
+
+For some literal arrays with at least 128 rows, check metadata stores the evaluated value and
+type in place of the initializer code. Rustc can also reuse a compact table of string tuples
+across checks. Clippy and rustfmt preserve the original source for these tables.
 
 In an experiment, the simpler checks of type constraints reduced the time to check Ruff's
 `ty_python_semantic` crate by about 4%. In a separate experiment, the changes to code generation in
@@ -770,6 +858,13 @@ See:
 - [Rust #730](https://github.com/astral-experiments/ohm-rust/pull/730)
 - [LLVM #89](https://github.com/astral-experiments/ohm-llvm/pull/89)
 - [LLVM #91](https://github.com/astral-experiments/ohm-llvm/pull/91)
+- [Rust #838](https://github.com/astral-experiments/ohm-rust/pull/838)
+- [LLVM #102](https://github.com/astral-experiments/ohm-llvm/pull/102)
+- [Rust #849](https://github.com/astral-experiments/ohm-rust/pull/849)
+- [Rust #852](https://github.com/astral-experiments/ohm-rust/pull/852)
+- [Rust #853](https://github.com/astral-experiments/ohm-rust/pull/853)
+- [Clippy #147](https://github.com/astral-experiments/ohm-rust-clippy/pull/147)
+- [rustfmt #141](https://github.com/astral-experiments/ohm-rustfmt/pull/141)
 
 ### 23. Reduce allocator page-clearing work
 
@@ -876,6 +971,11 @@ rustc. Ohm lets dependencies reuse compatible check and build results while runn
 workspace crates. It also caches compiler capability checks when switching between rustc and Clippy.
 Cargo retains a verified resolution for each wrapper and avoids repeatedly hashing an unchanged
 Clippy driver. Clippy tracks private definitions and re-exports used by configured lints.
+Cargo tracks which `clippy.toml` applies, even when no file exists yet. Clippy tracks regular
+argument files like `@lint.flags` and handles help and version requests only before `--`.
+It ignores those flags in option values and places compiler flags before `--`. Clippy preserves
+empty arguments and literal separators, reports invalid UTF-8 and reads streamed arguments
+once when selecting a sysroot or verifying fixes.
 
 For example, after checking a workspace, running Clippy can reuse unchanged registry dependencies
 instead of checking them again. Workspace crates still run through Clippy, including after an edit
@@ -887,6 +987,15 @@ See:
 - [Cargo #791](https://github.com/astral-experiments/ohm-cargo/pull/791)
 - [Cargo #814](https://github.com/astral-experiments/ohm-cargo/pull/814)
 - [Clippy #138](https://github.com/astral-experiments/ohm-rust-clippy/pull/138)
+- [Cargo #828](https://github.com/astral-experiments/ohm-cargo/pull/828)
+- [Clippy #139](https://github.com/astral-experiments/ohm-rust-clippy/pull/139)
+- [Clippy #140](https://github.com/astral-experiments/ohm-rust-clippy/pull/140)
+- [Clippy #141](https://github.com/astral-experiments/ohm-rust-clippy/pull/141)
+- [Clippy #142](https://github.com/astral-experiments/ohm-rust-clippy/pull/142)
+- [Clippy #143](https://github.com/astral-experiments/ohm-rust-clippy/pull/143)
+- [Clippy #144](https://github.com/astral-experiments/ohm-rust-clippy/pull/144)
+- [Clippy #145](https://github.com/astral-experiments/ohm-rust-clippy/pull/145)
+- [Clippy #146](https://github.com/astral-experiments/ohm-rust-clippy/pull/146)
 
 ## Documentation tests
 
@@ -910,7 +1019,7 @@ rustdoc, or a target runner use ordinary rustdoc. Pass `-Zohm-cached-doctests=no
 examples through rustdoc as well.
 
 In the Ruff benchmark with macro trust set to `all`, the median warm `cargo test --doc` took
-16.31 seconds with stock Rust and 1.90 seconds with Ohm.
+17.980 seconds with stock Rust and 1.982 seconds with Ohm.
 
 See:
 
